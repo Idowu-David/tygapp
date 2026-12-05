@@ -7,17 +7,27 @@ import { getAllTeams, getUserStats } from "../services/profile.service";
 export const getMe = async (req: AuthRequest, res: Response) => {
   try {
     const id = req.user?.id as string;
+    const clubId = req.user?.clubId;
+
+    if (!id || !clubId) {
+      return res.status(401).json({
+        status: "error",
+        error: { code: "UNAUTHENTICATED", message: "You must be logged in." },
+      });
+    }
+
     const user = await getUserByID(id);
 
     if (!user) {
       return res.status(404).json({
         status: "error",
-        code: "USER_NOT_FOUND",
-        message: "User not found",
+        error: { code: "USER_NOT_FOUND", message: "User not found" },
       });
     }
 
-    const userStat = await getUserStats(id);
+    // Was getUserStats(id) only — getUserStats now needs clubId too, since
+    // it creates a UserStat document on first fetch if one doesn't exist yet.
+    const userStat = await getUserStats(id, clubId);
 
     return res.status(200).json({
       status: "success",
@@ -30,8 +40,7 @@ export const getMe = async (req: AuthRequest, res: Response) => {
     console.error(`An internal server error occured: ${error}`);
     return res.status(500).json({
       status: "error",
-      code: "SERVER_ERROR",
-      message: "Server error",
+      error: { code: "SERVER_ERROR", message: "Server error" },
     });
   }
 };
@@ -51,8 +60,7 @@ export const getTeams = async (req: Request, res: Response) => {
     console.error(`An internal server error occured: ${error}`);
     return res.status(500).json({
       status: "error",
-      code: "SERVER_ERROR",
-      message: "Server error",
+      error: { code: "SERVER_ERROR", message: "Server error" },
     });
   }
 };

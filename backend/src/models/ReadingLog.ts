@@ -1,44 +1,48 @@
-import { Schema, model, Types } from "mongoose";
+// src/models/ReadingLog.ts
+//
+// Tracks ONE user's reading progress against ONE ReadingSchedule (the
+// weekly assignment). ReadingSchedule itself is club-wide — this is the
+// piece that was missing: nothing previously recorded who had read what.
+import { Schema, model, Types, Document } from "mongoose";
 
-export type ReadingStatus = "not_started" | "reading" | "finished";
+export type ReadingLogStatus = "not_started" | "reading" | "finished";
 
-export interface IReadingLog {
-  clubId: Types.ObjectId;
+export interface IReadingLog extends Document {
   userId: Types.ObjectId;
-  taskId: Types.ObjectId; // progress is tracked per Task, not per Chapter
-  status: ReadingStatus;
-  percent: number; // 0-100
-  dailyReads: string[]; // dates 'YYYY-MM-DD' the member tapped "I read today"
-  firstCheckInAt?: Date;
-  finishedAt?: Date;
+  scheduleId: Types.ObjectId; // the ReadingSchedule this log tracks
+  clubId: Types.ObjectId; // denormalized for convenient querying/isolation
+  status: ReadingLogStatus;
+  percent: number; // 0-100, derived from dailyReads
+  dailyReads: boolean[]; // 7 entries, Monday = index 0 ... Sunday = index 6
   createdAt: Date;
   updatedAt: Date;
 }
 
 const readingLogSchema = new Schema<IReadingLog>(
   {
-    clubId: {
-      type: Schema.Types.ObjectId,
-      ref: "Club",
-      required: true,
-      index: true,
-    },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    taskId: { type: Schema.Types.ObjectId, ref: "Task", required: true },
+    scheduleId: {
+      type: Schema.Types.ObjectId,
+      ref: "ReadingSchedule",
+      required: true,
+    },
+    clubId: { type: Schema.Types.ObjectId, ref: "Club", required: true },
     status: {
       type: String,
       enum: ["not_started", "reading", "finished"],
       default: "not_started",
     },
     percent: { type: Number, default: 0, min: 0, max: 100 },
-    dailyReads: [{ type: String }],
-    firstCheckInAt: Date,
-    finishedAt: Date,
+    dailyReads: {
+      type: [Boolean],
+      default: () => [false, false, false, false, false, false, false],
+    },
   },
   { timestamps: true },
 );
 
-// one reading log per member per task
-readingLogSchema.index({ userId: 1, taskId: 1 }, { unique: true });
+// One log per user per week's assignment — never two.
+readingLogSchema.index({ userId: 1, scheduleId: 1 }, { unique: true });
 
-export const ReadingLog = model<IReadingLog>("ReadingLog", readingLogSchema);
+const ReadingLog = model<IReadingLog>("ReadingLog", readingLogSchema);
+export default ReadingLog;

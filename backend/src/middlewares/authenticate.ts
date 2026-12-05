@@ -1,40 +1,45 @@
-import { Request, Response, NextFunction } from "express";
+// src/middleware/authenticate.ts
+import { Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import { AuthRequest } from '../types';
-import { Types } from 'mongoose';
+import { AuthRequest, IToken } from "../types";
 
-export const authenticate = (
+// Runs before any protected route (GET /auth/me, and anything else that
+// needs to know who's asking). Reads the JWT from the httpOnly cookie that
+// register/login now set, verifies it, and attaches the decoded payload
+// ({ id, role, clubId }) to req.user for the route handler to use.
+//
+// This is written as plain middleware (not using asyncHandler/AppError) to
+// match the try/catch style the rest of auth.controller.ts already uses.
+// If you later move auth.controller.ts over to the AppError + asyncHandler
+// pattern, convert this at the same time so error handling stays consistent.
+export function authenticate(
   req: AuthRequest,
   res: Response,
   next: NextFunction,
-) => {
-  try {
-    const token = req.headers.authorization?.split(" ")[1];
+) {
+  const token = req.cookies?.token;
 
-    if (!token) {
-      return res.status(401).json({
-        status: "error",
-        code: "NO_TOKEN",
-        message: "Not authorized, no token",
-      });
-    }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as {
-      id: string;
-      role: "user" | "leader" | "admin";
-      clubCode: string;
-    };
-
-    req.user = decoded;
-
-    next();
-  } catch (error) {
-    console.error(`Internal server error: ${error}`);
-    res.status(401).json({
+  if (!token) {
+    return res.status(401).json({
       status: "error",
-      message: "Not authorized, invalid token",
+      error: {
+        code: "UNAUTHENTICATED",
+        message: "You must be logged in.",
+      },
     });
   }
-};
 
-export default authenticate;
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as IToken;
+    req.user = decoded;
+    next();
+  } catch {
+    return res.status(401).json({
+      status: "error",
+      error: {
+        code: "UNAUTHENTICATED",
+        message: "Your session has expired. Please log in again.",
+      },
+    });
+  }
+}
