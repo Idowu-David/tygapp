@@ -19,6 +19,32 @@ const FOREIGN_REFS_ERROR = {
   },
 };
 
+// startDay/deadline arrive as strings. Invalid dates used to reach Mongoose
+// as Invalid Date (a 500), and a deadline before the start was accepted.
+const checkDates = (startDay: unknown, deadline: unknown) => {
+  const start = new Date(startDay as string);
+  const end = new Date(deadline as string);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+    return {
+      status: "error",
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "startDay and deadline must be valid dates.",
+      },
+    };
+  }
+  if (end <= start) {
+    return {
+      status: "error",
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "The deadline must be after the start day.",
+      },
+    };
+  }
+  return null;
+};
+
 // Checked against the User role enum ("admin" | "leader" | "user"): leaders
 // and admins can create/edit/publish/close a schedule; plain users can only read.
 const LEADER_ROLES = ["leader", "admin"];
@@ -75,6 +101,9 @@ export const create = async (req: AuthRequest, res: Response) => {
         },
       });
     }
+
+    const datesError = checkDates(startDay, deadline);
+    if (datesError) return res.status(400).json(datesError);
 
     if (!(await bookAndChaptersBelongToClub(clubId, bookId, chapterIds))) {
       return res.status(400).json(FOREIGN_REFS_ERROR);

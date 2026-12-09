@@ -197,6 +197,13 @@ export default function AdminPage() {
           )}
         </div>
 
+        <Link
+          href="/admin/weeks/new"
+          className="font-heading block text-center w-full mt-3 rounded-xl bg-indigo-950 dark:bg-indigo-800 text-white font-bold py-3 text-sm"
+        >
+          + New reading week
+        </Link>
+
         {/* All weeks */}
         {schedules && schedules.length > 0 && (
           <>

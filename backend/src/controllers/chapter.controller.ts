@@ -1,8 +1,13 @@
 import { Response } from "express";
 import { isValidObjectId } from "mongoose";
-import { readingHistory, newChapter } from "../services/chapter.service";
+import {
+  readingHistory,
+  newChapter,
+  listBookChapters,
+} from "../services/chapter.service";
 import { AuthRequest } from "../types";
 import { findClub } from "../services/club.service";
+import { findBook } from "../services/book.service";
 import { getOrCreateReadingLog, markDayRead } from "../services/readingLog.service";
 import { findReadingScheduleById } from "../services/readingSchedule.service";
 import { awardDailyRead } from "../services/points.service";
@@ -124,6 +129,65 @@ export const addChapter = async (req: AuthRequest, res: Response) => {
     });
   } catch (error) {
     console.error(`An internal server error occured: ${error}`);
+    return res.status(500).json({
+      status: "error",
+      error: { code: "SERVER_ERROR", message: "Server error" },
+    });
+  }
+};
+
+// GET /chapters/current-book  (leader)
+// The club's current book and all its chapters, with the weeks each one is
+// already scheduled in. Feeds the "new reading week" form.
+export const getCurrentBookChapters = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  try {
+    const clubId = req.user?.clubId;
+
+    if (!clubId) {
+      return res.status(400).json({
+        status: "error",
+        error: { code: "CLUB_ID_ERROR", message: "Club ID is required" },
+      });
+    }
+
+    const club = await findClub(clubId);
+    const bookId = club?.settings.currentBookId;
+
+    if (!bookId) {
+      return res.status(400).json({
+        status: "error",
+        error: {
+          code: "NO_CURRENT_BOOK",
+          message: "Your club has no current book set",
+        },
+      });
+    }
+
+    const book = await findBook(bookId, clubId);
+    if (!book) {
+      return res.status(404).json({
+        status: "error",
+        error: {
+          code: "BOOK_NOT_FOUND",
+          message: "The club's current book could not be found",
+        },
+      });
+    }
+
+    const chapters = await listBookChapters(clubId, bookId);
+
+    return res.status(200).json({
+      status: "success",
+      data: {
+        book: { id: String(book._id), title: book.title, author: book.author },
+        chapters,
+      },
+    });
+  } catch (error) {
+    console.error(`An internal server error occurred: ${error}`);
     return res.status(500).json({
       status: "error",
       error: { code: "SERVER_ERROR", message: "Server error" },

@@ -122,7 +122,7 @@ export const updateDraftReadingSchedule = async (
   return ReadingSchedule.findOneAndUpdate(
     { _id: id, clubId, status: "draft" },
     { $set: updates },
-    { new: true },
+    { returnDocument: "after" },
   );
 };
 
@@ -133,7 +133,7 @@ export const publishReadingSchedule = async (
   return ReadingSchedule.findOneAndUpdate(
     { _id: id, clubId, status: "draft" },
     { $set: { status: "published" } },
-    { new: true },
+    { returnDocument: "after" },
   );
 };
 
@@ -144,6 +144,6 @@ export const closeReadingSchedule = async (
   return ReadingSchedule.findOneAndUpdate(
     { _id: id, clubId, status: "published" },
     { $set: { status: "closed", closedAt: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   );
 };
