@@ -1,0 +1,80 @@
+import type { Server as HttpServer } from "http";
+import { Server } from "socket.io";
+import jwt from "jsonwebtoken";
+import { env } from "../config/env";
+import { IToken } from "../types";
+import { resolveRoom } from "../services/chat.service";
+
+// Socket.IO runs on the same HTTP server as Express — the reason this project
+// uses a standalone Express API instead of Next.js API routes.
+//
+// Messages are SENT over REST (POST /api/chat/rooms/:roomId/messages), which
+// is the one place they're validated, filtered and saved. Sockets only
+// DELIVER: after a save, the controller calls broadcastMessage() and every
+// client in that room receives it.
+
+let io: Server | null = null;
+
+const chatChannel = (clubId: string, roomId: string) =>
+  `chat:${clubId}:${roomId}`;
+
+function readCookie(header: string | undefined, name: string) {
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
+}
+
+export function initRealtime(httpServer: HttpServer) {
+  io = new Server(httpServer, {
+    cors: { origin: env.WEB_ORIGIN, credentials: true },
+  });
+
+  // Same check as the `authenticate` middleware: the httpOnly `token` cookie
+  // rides along on the handshake. No valid token, no connection.
+  io.use((socket, next) => {
+    const token = readCookie(socket.handshake.headers.cookie, "token");
+    if (!token) return next(new Error("UNAUTHENTICATED"));
+    try {
+      socket.data.user = jwt.verify(token, env.JWT_SECRET) as IToken;
+      next();
+    } catch {
+      next(new Error("UNAUTHENTICATED"));
+    }
+  });
+
+  io.on("connection", (socket) => {
+    const user = socket.data.user as IToken;
+    const clubId = String(user.clubId);
+
+    // Join a chat room. resolveRoom only accepts rooms in the user's own
+    // club, so a client can't listen in on another club by guessing ids.
+    // A socket is in one chat room at a time (the tab on screen).
+    socket.on("room:join", async (payload, ack) => {
+      try {
+        const roomId = await resolveRoom(clubId, String(payload?.roomId ?? ""));
+        for (const r of socket.rooms) if (r.startsWith("chat:")) socket.leave(r);
+        socket.join(chatChannel(clubId, roomId));
+        if (typeof ack === "function") ack({ ok: true });
+      } catch {
+        if (typeof ack === "function") ack({ ok: false, error: "NOT_FOUND" });
+      }
+    });
+  });
+
+  return io;
+}
+
+export function broadcastMessage(
+  clubId: string,
+  roomId: string,
+  message: unknown,
+) {
+  io?.to(chatChannel(clubId, roomId)).emit("chat:message", message);
+}
+
+export function broadcastDeleted(clubId: string, roomId: string, id: string) {
+  io?.to(chatChannel(clubId, roomId)).emit("chat:deleted", { id, roomId });
+}

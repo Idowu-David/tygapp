@@ -10,6 +10,7 @@ import {
   ReactNode,
 } from "react";
 import { apiRequest, ApiError } from "@/lib/apiClient";
+import { closeSocket } from "@/lib/socket";
 
 // Matches what /auth/register, /auth/login, and /auth/me all return now.
 // Add fields here as your backend starts returning more (clubId, teamId,
@@ -91,6 +92,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       if (err instanceof ApiError)
         console.warn("Logout request failed:", err.message);
     }
+    closeSocket();
     setUser(null);
     setStats(null);
   }

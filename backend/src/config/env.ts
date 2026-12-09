@@ -9,6 +9,10 @@ const envSchema = z.object({
     .default("development"),
   PORT: z.string().default("5000"),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
+  // Every login cookie is signed with this; refuse to boot without it.
+  JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
+  // The frontend's origin, allowed by CORS (Express) and Socket.IO alike.
+  WEB_ORIGIN: z.string().default("http://localhost:3000"),
 });
 
 const parsed = envSchema.safeParse(process.env);

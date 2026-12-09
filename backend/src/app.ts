@@ -10,12 +10,14 @@ import profileRoutes from "./routes/profile.route";
 import readingScheduleRoutes from "./routes/readingSchedule.route";
 import submissionRoutes from "./routes/submission.route";
 import leaderboardRoutes from "./routes/leaderboard.route";
+import chatRoutes from "./routes/chat.route";
+import { env } from "./config/env";
 
 const app: Application = express();
 
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: env.WEB_ORIGIN,
     credentials: true,
   }),
 );
@@ -41,5 +43,6 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/reading-schedule", readingScheduleRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
+app.use("/api/chat", chatRoutes);
 
 export default app;
