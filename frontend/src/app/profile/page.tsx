@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
 import { useUser } from "@/context/UserContext";
@@ -120,6 +121,15 @@ export default function ProfilePage() {
 
         {/* account actions */}
         <div className="mt-4 space-y-2">
+          {/* Leader tools. Hiding this is convenience only; the API enforces roles. */}
+          {(user.role === "leader" || user.role === "admin") && (
+            <Link
+              href="/admin/review"
+              className="font-heading block text-center w-full rounded-xl bg-indigo-950 dark:bg-indigo-800 text-white font-bold py-3 text-sm"
+            >
+              Review queue
+            </Link>
+          )}
           <button
             onClick={handleLogout}
             className="font-heading w-full rounded-xl border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold py-3 text-sm"
