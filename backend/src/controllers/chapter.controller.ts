@@ -280,6 +280,15 @@ export const logDailyReading = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    // Same rule as submissions: admins run the club and aren't ranked, so
+    // they don't log reading or earn points.
+    if (req.user?.role === "admin") {
+      return res.status(403).json({
+        status: "error",
+        error: { code: "FORBIDDEN", message: "Admins don't log reading." },
+      });
+    }
+
     const schedule = await findClubSchedule(String(clubId), scheduleId);
     if (!schedule) {
       return res.status(404).json({

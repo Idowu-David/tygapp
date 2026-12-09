@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
+import { AdminHome } from "@/components/AdminHome";
 import { useUser } from "@/context/UserContext";
 import { apiRequest, ApiError } from "@/lib/apiClient";
 import { useMyRank } from "@/lib/leaderboard";
@@ -79,7 +80,15 @@ function withDayRead(log: ReadingLog, day: number): ReadingLog {
   };
 }
 
+// Admins run the club rather than read in it (no check-ins, no reviews, not
+// ranked), so they get a club overview instead of the reading card.
 export default function HomePage() {
+  const { user } = useUser();
+  if (user?.role === "admin") return <AdminHome user={user} />;
+  return <MemberHome />;
+}
+
+function MemberHome() {
   const router = useRouter();
   const { user, stats, loading: userLoading, refreshStats } = useUser();
 
