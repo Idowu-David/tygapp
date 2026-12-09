@@ -44,7 +44,8 @@ export async function getLeaderboard(
   const weekKey = period === "week" ? await currentWeekKey(clubId) : undefined;
 
   const [members, totals] = await Promise.all([
-    User.find({ clubId, status: { $ne: "deactivated" } })
+    // Admins run the club; they are not readers in it, so they never rank.
+    User.find({ clubId, status: { $ne: "deactivated" }, role: { $ne: "admin" } })
       .select("firstName lastName")
       .lean(),
     PointsLog.aggregate<{ _id: Types.ObjectId; points: number; lastAt: Date }>([

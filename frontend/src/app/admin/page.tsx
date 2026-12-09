@@ -234,11 +234,17 @@ export default function AdminPage() {
             <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mt-8">
               Admin
             </h2>
-            <div className="mt-2 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-4">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Books, chapters and club settings will live here.
+            <Link
+              href="/admin/settings"
+              className="mt-2 block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4"
+            >
+              <p className="font-heading font-bold text-indigo-950 dark:text-white">
+                ⚙️ Club settings
               </p>
-            </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Name, join code, books and chapters
+              </p>
+            </Link>
           </>
         )}
       </div>

@@ -117,11 +117,14 @@ export default function ReviewPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!userLoading && !user) router.replace("/login");
+    if (userLoading) return;
+    if (!user) router.replace("/login");
+    // Admins do not submit reviews (the API refuses with 403).
+    else if (user.role === "admin") router.replace("/admin");
   }, [userLoading, user, router]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.role === "admin") return;
     let cancelled = false;
 
     (async () => {

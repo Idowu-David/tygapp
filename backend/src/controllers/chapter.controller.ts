@@ -83,6 +83,17 @@ export const addChapter = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    // A non-numeric number used to fail Mongoose's cast and surface as a 500.
+    if (!Number.isInteger(Number(number)) || Number(number) < 1) {
+      return res.status(400).json({
+        status: "error",
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Chapter number must be a whole number of 1 or more.",
+        },
+      });
+    }
+
     const club = await findClub(clubId);
 
     if (!club) {
@@ -127,7 +138,17 @@ export const addChapter = async (req: AuthRequest, res: Response) => {
       message: "Successfully added a new chapter",
       data: chapter,
     });
-  } catch (error) {
+  } catch (error: any) {
+    // Unique {bookId, number}: that chapter number already exists.
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        status: "error",
+        error: {
+          code: "CHAPTER_EXISTS",
+          message: "This book already has a chapter with that number.",
+        },
+      });
+    }
     console.error(`An internal server error occured: ${error}`);
     return res.status(500).json({
       status: "error",

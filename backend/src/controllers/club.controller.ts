@@ -2,7 +2,12 @@ import { findBook } from "../services/book.service";
 import { findClub, newClub, updateClub } from "../services/club.service";
 import { AuthRequest } from "../types";
 import { Response } from "express";
-import { Types } from "mongoose";
+import { Types, isValidObjectId } from "mongoose";
+
+const invalid = (message: string) => ({
+  status: "error",
+  error: { code: "VALIDATION_ERROR", message },
+});
 
 // POST /club
 export const addNewClub = async (req: AuthRequest, res: Response) => {
@@ -56,7 +61,52 @@ export const addNewClub = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// PATCH /clubs  (route still commented out in club.route.ts)
+// GET /clubs/current  (admin)
+// The caller's own club: name, join code, settings and the current book.
+export const getCurrentClub = async (req: AuthRequest, res: Response) => {
+  try {
+    const clubId = req.user?.clubId;
+
+    if (!clubId) {
+      return res.status(400).json({
+        status: "error",
+        error: { code: "CLUB_ID_ERROR", message: "Club ID is required" },
+      });
+    }
+
+    const club = await findClub(clubId);
+
+    if (!club) {
+      return res.status(404).json({
+        status: "error",
+        error: { code: "CLUB_NOT_FOUND", message: "Club not found" },
+      });
+    }
+
+    return res.status(200).json({
+      status: "success",
+      data: {
+        id: String(club._id),
+        name: club.name,
+        joinCode: club.joinCode,
+        settings: {
+          minReflectionWords: club.settings.minReflectionWords,
+          currentBookId: club.settings.currentBookId
+            ? String(club.settings.currentBookId)
+            : null,
+        },
+      },
+    });
+  } catch (error) {
+    console.error(`An internal server error occurred: ${error}`);
+    return res.status(500).json({
+      status: "error",
+      error: { code: "SERVER_ERROR", message: "Server error" },
+    });
+  }
+};
+
+// PATCH /clubs  (admin)
 export const editClub = async (req: AuthRequest, res: Response) => {
   try {
     const clubId = req.user?.clubId;
@@ -83,13 +133,24 @@ export const editClub = async (req: AuthRequest, res: Response) => {
 
     const updates: Record<string, unknown> = {};
 
-    // Main club fields
+    // These three reach members directly (the club name, the code they
+    // join with, the minimum takeaway length), so they're validated here
+    // instead of letting bad values through to Mongoose.
     if (name !== undefined) {
-      updates.name = name;
+      if (typeof name !== "string" || !name.trim() || name.trim().length > 60) {
+        return res.status(400).json(invalid("Club name must be 1–60 characters."));
+      }
+      updates.name = name.trim();
     }
 
     if (joinCode !== undefined) {
-      updates.joinCode = joinCode;
+      const code = typeof joinCode === "string" ? joinCode.trim().toUpperCase() : "";
+      if (!/^[A-Z0-9]{4,12}$/.test(code)) {
+        return res
+          .status(400)
+          .json(invalid("Join code must be 4–12 letters or numbers."));
+      }
+      updates.joinCode = code;
     }
 
     if (joinCodeExpiresAt !== undefined) {
@@ -102,7 +163,13 @@ export const editClub = async (req: AuthRequest, res: Response) => {
     }
 
     if (minReflectionWords !== undefined) {
-      updates["settings.minReflectionWords"] = minReflectionWords;
+      const n = Number(minReflectionWords);
+      if (!Number.isInteger(n) || n < 1 || n > 100) {
+        return res
+          .status(400)
+          .json(invalid("Minimum takeaway length must be a whole number from 1 to 100."));
+      }
+      updates["settings.minReflectionWords"] = n;
     }
 
     if (pauseWeeksPerTerm !== undefined) {
@@ -143,7 +210,18 @@ export const editClub = async (req: AuthRequest, res: Response) => {
       message: "Successfully updated the club",
       data: updatedClub,
     });
-  } catch (error) {
+  } catch (error: any) {
+    // The unique index on joinCode: another club already uses it.
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        status: "error",
+        error: {
+          code: "JOIN_CODE_TAKEN",
+          message: "Another club already uses that join code.",
+        },
+      });
+    }
+
     console.error("Error updating club:", error);
 
     return res.status(500).json({
@@ -169,7 +247,9 @@ export const setCurrentBook = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const book = await findBook(bookId, clubId);
+    const book = isValidObjectId(bookId)
+      ? await findBook(bookId, clubId)
+      : null;
 
     if (!book) {
       return res.status(404).json({

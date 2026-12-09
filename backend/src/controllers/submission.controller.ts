@@ -60,6 +60,11 @@ function requireUser(req: AuthRequest) {
 export const submit = async (req: AuthRequest, res: Response) => {
   try {
     const user = requireUser(req);
+    // Admins run the club and are left off the leaderboard, so they don't
+    // submit reviews (any points they earned would be invisible anyway).
+    if (user.role === "admin") {
+      throw new AppError("FORBIDDEN", "Admins don't submit reviews.", 403);
+    }
     const parsed = submitSchema.safeParse(req.body);
     if (!parsed.success) throw validationError(parsed.error);
 

@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useUser } from "@/context/UserContext";
 
 const TABS = [
   { href: "/home", label: "Home", icon: "🏠" },
@@ -14,11 +15,15 @@ const TABS = [
 
 export function AppNav() {
   const pathname = usePathname();
+  const { user } = useUser();
+  // Admins run the club rather than read in it: no Review tab.
+  const tabs =
+    user?.role === "admin" ? TABS.filter((t) => t.href !== "/review") : TABS;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
       <div className="max-w-sm mx-auto flex">
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const active = pathname === tab.href;
           return (
             <Link
