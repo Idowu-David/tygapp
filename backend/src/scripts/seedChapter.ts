@@ -25,7 +25,7 @@ const CHAPTERS: { number: number; title: string; keyScripture: string[] }[] = [
   },
   {
     number: 3,
-    title: "God's Plan of Redemption",
+    title: "God's Plan of Redemption", 
     keyScripture: ["Genesis 1:26-28"],
   },
   // ... add the remaining chapters up to noOfChapters
