@@ -123,20 +123,12 @@ export default function ProfilePage() {
         <div className="mt-4 space-y-2">
           {/* Leader tools. Hiding this is convenience only; the API enforces roles. */}
           {(user.role === "leader" || user.role === "admin") && (
-            <div className="flex gap-2">
-              <Link
-                href="/admin/review"
-                className="font-heading flex-1 text-center rounded-xl bg-indigo-950 dark:bg-indigo-800 text-white font-bold py-3 text-sm"
-              >
-                Review queue
-              </Link>
-              <Link
-                href="/admin/moderation"
-                className="font-heading flex-1 text-center rounded-xl bg-indigo-950 dark:bg-indigo-800 text-white font-bold py-3 text-sm"
-              >
-                Chat reports
-              </Link>
-            </div>
+            <Link
+              href="/admin"
+              className="font-heading block text-center w-full rounded-xl bg-indigo-950 dark:bg-indigo-800 text-white font-bold py-3 text-sm"
+            >
+              Leader tools
+            </Link>
           )}
           <button
             onClick={handleLogout}

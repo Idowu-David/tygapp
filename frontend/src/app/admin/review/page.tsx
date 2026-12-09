@@ -115,7 +115,7 @@ export default function AdminReviewPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors pb-24">
       <div className="max-w-sm mx-auto px-4 pt-10">
         <Link
-          href="/profile"
+          href="/admin"
           className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 underline"
         >
           ← Back
