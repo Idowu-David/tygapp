@@ -13,6 +13,13 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
   // The frontend's origin, allowed by CORS (Express) and Socket.IO alike.
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
+  // Gmail SMTP for password-reset emails. SMTP_PASS is a Google *app
+  // password* (16 characters), not the account password. Both optional: when
+  // missing, reset links are printed to the server console instead (dev only).
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  // Display name + address on outgoing mail; defaults to SMTP_USER.
+  MAIL_FROM: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

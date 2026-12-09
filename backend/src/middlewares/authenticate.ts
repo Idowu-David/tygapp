@@ -4,6 +4,16 @@ import jwt from "jsonwebtoken";
 import { AuthRequest, IToken } from "../types";
 import User from "../models/User";
 
+// jwt "iat" is in whole seconds; compare at that precision so a token
+// issued in the same second as the change (the fresh login) still counts.
+export function issuedBeforePasswordChange(
+  decoded: { iat?: number },
+  changedAt?: Date | null,
+) {
+  if (!changedAt || !decoded.iat) return false;
+  return decoded.iat < Math.floor(changedAt.getTime() / 1000);
+}
+
 // Runs before any protected route (GET /auth/me, and anything else that
 // needs to know who's asking). Reads the JWT from the httpOnly cookie that
 // register/login now set, verifies it, and attaches the decoded payload
@@ -50,7 +60,7 @@ export async function authenticate(
 
   try {
     const user = await User.findById(decoded.id)
-      .select("role status clubId")
+      .select("role status clubId passwordChangedAt")
       .lean();
 
     if (!user) {
@@ -66,6 +76,16 @@ export async function authenticate(
         error: {
           code: "ACCOUNT_DEACTIVATED",
           message: "This account has been deactivated. Speak to a club leader.",
+        },
+      });
+    }
+
+    if (issuedBeforePasswordChange(decoded, user.passwordChangedAt)) {
+      return res.status(401).json({
+        status: "error",
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Your password was changed. Please log in again.",
         },
       });
     }

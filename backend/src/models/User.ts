@@ -14,6 +14,7 @@ export interface IUser {
   avatarColor: string;
   resetPasswordToken?: string;
   resetPasswordTokenExpiry?: Date;
+  passwordChangedAt?: Date;
 }
 
 const userSchema = new mongoose.Schema<IUser>(
@@ -44,6 +45,9 @@ const userSchema = new mongoose.Schema<IUser>(
       type: Date,
       select: false,
     },
+    // Login tokens issued before this are rejected (see authenticate), so a
+    // password reset signs the account out everywhere.
+    passwordChangedAt: Date,
   },
   { timestamps: true },
 );

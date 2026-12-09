@@ -6,10 +6,14 @@ import {
   checkUserDataExists,
   checkUserExists,
   getUserResetToken,
+  hashResetToken,
 } from "../services/auth.service";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { findClub, getClubId } from "../services/club.service";
+import User from "../models/User";
+import { env } from "../config/env";
+import { sendPasswordResetEmail } from "../utils/mailer";
 
 const generateToken = ({ id, role, clubId }: IToken): string => {
   return jwt.sign({ id, role, clubId }, process.env.JWT_SECRET!, {
@@ -247,10 +251,33 @@ export const logout = async (_req: Request, res: Response) => {
   });
 };
 
+// Password reset
+// 1. POST /auth/forgot-password { email }
+//    Always answers the same 200, whether or not the email has an account,
+//    so the form can't be used to find out who is a member.
+//    Emails a link to WEB_ORIGIN/reset-password?token=... valid for 30 min.
+//    Only a hash of the token is stored. Asking again within a minute is
+//    answered but sends nothing, so the form can't be used to spam an inbox.
+// 2. PATCH /auth/reset-password { token, password }
+//    Sets the new password, burns the token, and sets passwordChangedAt,
+//    which signs the account out of every existing session.
+const RESET_MINUTES = 30;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+const MIN_PASSWORD = 8;
+
+const FORGOT_REPLY = {
+  status: "success",
+  message: "If an account exists with this email, a reset link has been sent",
+  data: null,
+};
+
 // POST /auth/forgot-password
 export const forgotPassword = async (req: Request, res: Response) => {
   try {
-    const { email } = req.body;
+    const email =
+      typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
 
     if (!email) {
       return res.status(400).json({
@@ -259,39 +286,50 @@ export const forgotPassword = async (req: Request, res: Response) => {
       });
     }
 
-    const user = await checkUserExists(email);
+    const user = await User.findOne({ email }).select(
+      "+resetPasswordTokenExpiry firstName email status",
+    );
 
-    if (!user) {
-      return res.status(200).json({
-        status: "success",
-        message:
-          "If an account exists with this email, a reset link has been sent",
-      });
+    // Unknown or deactivated: same reply, nothing sent.
+    if (!user || user.status === "deactivated") {
+      return res.status(200).json(FORGOT_REPLY);
+    }
+
+    // The previous token's issue time is its expiry minus the lifetime.
+    const lastIssued = user.resetPasswordTokenExpiry
+      ? user.resetPasswordTokenExpiry.getTime() - RESET_MINUTES * 60 * 1000
+      : 0;
+    if (Date.now() - lastIssued < RESEND_COOLDOWN_MS) {
+      return res.status(200).json(FORGOT_REPLY);
     }
 
     const resetToken = crypto.randomBytes(32).toString("hex");
-
-    user.resetPasswordToken = resetToken;
-    user.resetPasswordTokenExpiry = new Date(Date.now() + 30 * 60 * 1000);
+    user.resetPasswordToken = hashResetToken(resetToken);
+    user.resetPasswordTokenExpiry = new Date(
+      Date.now() + RESET_MINUTES * 60 * 1000,
+    );
     await user.save();
 
-    // await sendPasswordResetEmail(email, resetToken);
-    // TODO: sendPasswordResetEmail
+    const resetUrl = `${env.WEB_ORIGIN}/reset-password?token=${resetToken}`;
+    try {
+      await sendPasswordResetEmail(
+        user.email,
+        user.firstName,
+        resetUrl,
+        RESET_MINUTES,
+      );
+    } catch (mailError) {
+      // Don't tell the client (that would reveal the account exists); log
+      // it so a broken SMTP setup is visible to whoever runs the server.
+      console.error(`Password reset email failed: ${mailError}`);
+    }
 
-    // This return was commented out before, so a valid request here used to
-    // hang forever with no response sent at all — fixed by actually sending it.
-    return res.status(200).json({
-      status: "success",
-      message:
-        "If an account exists with this email, a reset link has been sent",
-    });
+    return res.status(200).json(FORGOT_REPLY);
   } catch (error) {
-    return res.status(400).json({
+    console.error(`An internal server error occurred: ${error}`);
+    return res.status(500).json({
       status: "error",
-      error: {
-        code: "SERVER_ERROR",
-        message: `An error occured: ${error}`,
-      },
+      error: { code: "SERVER_ERROR", message: "Server error" },
     });
   }
 };
@@ -299,8 +337,12 @@ export const forgotPassword = async (req: Request, res: Response) => {
 // PATCH /auth/reset-password
 export const resetPassword = async (req: Request, res: Response) => {
   try {
-    const token = req.query.token as string;
-    const { password } = req.body;
+    // Body first; ?token= still accepted for older links.
+    const token =
+      (typeof req.body?.token === "string" && req.body.token) ||
+      (typeof req.query.token === "string" && req.query.token) ||
+      "";
+    const password = req.body?.password;
 
     if (!token) {
       return res.status(400).json({
@@ -309,58 +351,48 @@ export const resetPassword = async (req: Request, res: Response) => {
       });
     }
 
-    if (!password || password.length < 6) {
+    if (typeof password !== "string" || password.length < MIN_PASSWORD) {
       return res.status(400).json({
         status: "error",
         error: {
-          code: "PASSWORD_GT_6",
-          message: "Password must be at least 6 characters",
+          code: "VALIDATION_ERROR",
+          message: `Password must be at least ${MIN_PASSWORD} characters`,
         },
       });
     }
 
-    // find user with this token
     const user = await getUserResetToken(token);
 
-    if (!user) {
+    if (
+      !user ||
+      !user.resetPasswordTokenExpiry ||
+      user.resetPasswordTokenExpiry < new Date()
+    ) {
       return res.status(400).json({
         status: "error",
         error: {
           code: "INVALID_TOKEN",
-          message: "Invalid or expired reset link",
+          message: "This reset link is invalid or has expired. Ask for a new one.",
         },
       });
     }
 
-    // check token hasn't expired
-    if (user.resetPasswordTokenExpiry! < new Date()) {
-      return res.status(400).json({
-        status: "error",
-        error: {
-          code: "TOKEN_EXPIRED",
-          message: "Reset link has expired",
-        },
-      });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    user.passwordHash = hashedPassword;
+    user.passwordHash = await bcrypt.hash(password, 10);
     user.resetPasswordToken = undefined;
     user.resetPasswordTokenExpiry = undefined;
+    user.passwordChangedAt = new Date();
     await user.save();
 
     return res.status(200).json({
       status: "success",
       message: "Password reset successfully. You can now log in.",
+      data: null,
     });
   } catch (error) {
-    return res.status(400).json({
+    console.error(`An internal server error occurred: ${error}`);
+    return res.status(500).json({
       status: "error",
-      error: {
-        code: "SERVER_ERROR",
-        message: `An error occured: ${error}`,
-      },
+      error: { code: "SERVER_ERROR", message: "Server error" },
     });
   }
 };

@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env";
 import { IToken } from "../types";
 import User from "../models/User";
+import { issuedBeforePasswordChange } from "../middlewares/authenticate";
 import { resolveRoom } from "../services/chat.service";
 
 // Socket.IO runs on the same HTTP server as Express — the reason this project
@@ -46,8 +47,14 @@ export function initRealtime(httpServer: HttpServer) {
       return next(new Error("UNAUTHENTICATED"));
     }
     try {
-      const user = await User.findById(decoded.id).select("role status clubId").lean();
-      if (!user || user.status === "deactivated") {
+      const user = await User.findById(decoded.id)
+        .select("role status clubId passwordChangedAt")
+        .lean();
+      if (
+        !user ||
+        user.status === "deactivated" ||
+        issuedBeforePasswordChange(decoded, user.passwordChangedAt)
+      ) {
         return next(new Error("UNAUTHENTICATED"));
       }
       socket.data.user = { id: decoded.id, role: user.role, clubId: user.clubId };

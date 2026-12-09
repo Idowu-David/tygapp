@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest, ApiError } from "@/lib/apiClient";
 import { useUser } from "@/context/UserContext";
@@ -114,6 +115,14 @@ export default function LoginPage() {
                          bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100
                          px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
             />
+            <div className="text-right mt-1.5">
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </div>
 
           {error && (

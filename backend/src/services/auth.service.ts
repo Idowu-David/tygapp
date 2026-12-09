@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import User from "../models/User";
 import { Types } from 'mongoose';
 
@@ -34,8 +35,13 @@ export const getUserByID = async (id: string) => {
 };
 
 
-export const getUserResetToken = async (token: string) => { 
+// Only a SHA-256 hash of the reset token is stored, so someone who can read
+// the database still can't use a pending reset link.
+export const hashResetToken = (token: string) =>
+  crypto.createHash("sha256").update(token).digest("hex");
+
+export const getUserResetToken = async (token: string) => {
   return await User.findOne({
-    resetPasswordToken: token,
+    resetPasswordToken: hashResetToken(token),
   }).select("+resetPasswordToken +resetPasswordTokenExpiry");
-}
+};
