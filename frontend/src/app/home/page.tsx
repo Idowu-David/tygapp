@@ -7,13 +7,14 @@ import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
 import { useUser } from "@/context/UserContext";
 import { apiRequest, ApiError } from "@/lib/apiClient";
+import { useMyRank } from "@/lib/leaderboard";
 
 // Data sources:
 //   GET  /auth/me                         -> greeting + streak/points (via useUser)
 //   GET  /reading-schedule/current        -> week title, chapters, question, scripture, deadline
 //   GET  /chapters/:scheduleId/reading    -> percent, dailyReads[]
 //   POST /chapters/:scheduleId/reading/daily -> "I read today" (+1 pt, max 3/week)
-// Rank is hidden until a leaderboard endpoint exists.
+//   GET  /leaderboard?period=all          -> your all-time rank (useMyRank)
 
 type Chapter = {
   _id: string;
@@ -95,6 +96,8 @@ export default function HomePage() {
   const [confirming, setConfirming] = useState<number | null>(null);
 
   const today = todayIndex();
+  // Refetches whenever total points change (e.g. after "I read today").
+  const rank = useMyRank(!!user, stats?.totalPoints);
 
   // Redirects are a side effect, so they belong in an effect, not in the
   // render body — calling router.replace() while rendering is what causes
@@ -218,6 +221,11 @@ export default function HomePage() {
         <div className="flex gap-2 flex-wrap mt-3">
           <Chip>🔥 {stats?.weeklyStreak ?? 0}-week streak</Chip>
           <Chip>⭐ {stats?.totalPoints ?? 0} pts</Chip>
+          {rank !== null && (
+            <Link href="/board">
+              <Chip>Rank #{rank}</Chip>
+            </Link>
+          )}
         </div>
 
         {loadError && (

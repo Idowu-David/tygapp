@@ -5,11 +5,11 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
 import { useUser } from "@/context/UserContext";
+import { useMyRank } from "@/lib/leaderboard";
 
 // Real: user and stats both come from GET /auth/me via useUser().
 // Not shown yet, because the backend has nothing to back them:
 //   - team: the User model has no teamId, so members can't join a team yet
-//   - rank: needs a leaderboard endpoint
 //   - earned badges: there's no badge model, so every badge shows locked
 const BADGES = [
   { icon: "🔥", label: "3-week streak" },
@@ -35,6 +35,7 @@ function colorFor(name: string) {
 export default function ProfilePage() {
   const router = useRouter();
   const { user, stats, loading, logout } = useUser();
+  const rank = useMyRank(!!user, stats?.totalPoints);
 
   // Redirects belong in an effect, not in render — calling router.replace()
   // directly in the render body triggers React's "Cannot update a component
@@ -91,10 +92,7 @@ export default function ProfilePage() {
             label="Points"
             value={stats ? `${stats.totalPoints}` : "–"}
           />
-          <StatCard
-            label="Best streak"
-            value={stats ? `${stats.bestStreak}` : "–"}
-          />
+          <StatCard label="Rank" value={rank !== null ? `#${rank}` : "–"} />
         </div>
 
         {/* badges */}

@@ -9,6 +9,7 @@ import clubRoutes from "./routes/club.route";
 import profileRoutes from "./routes/profile.route";
 import readingScheduleRoutes from "./routes/readingSchedule.route";
 import submissionRoutes from "./routes/submission.route";
+import leaderboardRoutes from "./routes/leaderboard.route";
 
 const app: Application = express();
 
@@ -39,5 +40,6 @@ app.use("/api/clubs", clubRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/reading-schedule", readingScheduleRoutes);
 app.use("/api/submissions", submissionRoutes);
+app.use("/api/leaderboard", leaderboardRoutes);
 
 export default app;

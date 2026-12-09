@@ -1,38 +1,21 @@
 // src/app/board/page.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
+import { useUser } from "@/context/UserContext";
+import { ApiError } from "@/lib/apiClient";
+import {
+  fetchLeaderboard,
+  Leaderboard,
+  LeaderboardRow,
+  Period,
+} from "@/lib/leaderboard";
 
-// TODO: replace with real calls once these endpoints exist:
-//   GET /leaderboard?period=week
-//   GET /leaderboard?period=all
-// Consider live updates later via the leaderboard:update socket event.
-
-type Period = "week" | "all";
-
-type Row = { name: string; points: number; me?: boolean };
-
-const DATA: Record<Period, Row[]> = {
-  week: [
-    { name: "Ada", points: 11 },
-    { name: "Chinedu", points: 10 },
-    { name: "Grace", points: 9 },
-    { name: "Tobi (you)", points: 8, me: true },
-    { name: "Daniel", points: 6 },
-    { name: "Zainab", points: 5 },
-    { name: "Emeka", points: 3 },
-  ],
-  all: [
-    { name: "Ada", points: 61 },
-    { name: "Chinedu", points: 58 },
-    { name: "Grace", points: 49 },
-    { name: "Tobi (you)", points: 46, me: true },
-    { name: "Daniel", points: 40 },
-    { name: "Zainab", points: 33 },
-    { name: "Emeka", points: 21 },
-  ],
-};
+// Data: GET /leaderboard?period=week|all — every active member of your club,
+// ranked by points (ties: whoever got there first, then alphabetical).
+// Live updates can come later via a leaderboard:update socket event.
 
 const COLORS = [
   "#2E7DD7",
@@ -43,13 +26,58 @@ const COLORS = [
   "#C4477E",
 ];
 function colorFor(name: string) {
-  return COLORS[name.charCodeAt(0) % COLORS.length];
+  return COLORS[(name.charCodeAt(0) || 0) % COLORS.length];
 }
 
 export default function BoardPage() {
+  const router = useRouter();
+  const { user, loading: userLoading } = useUser();
+
   const [period, setPeriod] = useState<Period>("week");
-  const rows = [...DATA[period]].sort((a, b) => b.points - a.points);
-  const [first, second, third, ...rest] = rows;
+  const [boards, setBoards] = useState<Partial<Record<Period, Leaderboard>>>(
+    {},
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userLoading && !user) router.replace("/login");
+  }, [userLoading, user, router]);
+
+  // Fetch each tab the first time it's opened.
+  const board = boards[period];
+  useEffect(() => {
+    if (!user || board) return;
+    let cancelled = false;
+    fetchLeaderboard(period)
+      .then((data) => {
+        if (cancelled) return;
+        setError(null);
+        setBoards((prev) => ({ ...prev, [period]: data }));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not reach the server. Check your connection.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, period, board]);
+
+  if (userLoading || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <p className="text-sm text-slate-400">Loading…</p>
+      </div>
+    );
+  }
+
+  const rows = board?.rows ?? [];
+  const [first, second, third] = rows;
+  const anyPoints = rows.some((r) => r.points > 0);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors pb-24">
@@ -58,7 +86,9 @@ export default function BoardPage() {
           Leaderboard
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Updated live as reviews come in
+          {period === "week"
+            ? "Points earned this reading week"
+            : "Points since you joined"}
         </p>
 
         {/* tabs */}
@@ -79,8 +109,26 @@ export default function BoardPage() {
           ))}
         </div>
 
-        {/* podium */}
-        {first && second && third && (
+        {error && !board && (
+          <p className="mt-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+            {error}
+          </p>
+        )}
+
+        {!board && !error && (
+          <p className="mt-6 text-sm text-center text-slate-400">Loading…</p>
+        )}
+
+        {board && !anyPoints && (
+          <p className="mt-4 text-sm text-slate-600 dark:text-slate-300 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2.5">
+            {period === "week"
+              ? "No points yet this week. Tap “I read today” or submit your review to get on the board."
+              : "No points yet. Submit a review to get on the board."}
+          </p>
+        )}
+
+        {/* podium: only once the top three actually have points */}
+        {first && second && third && third.points > 0 && (
           <div className="flex items-end justify-center gap-2 mt-6">
             <PodiumSpot row={second} place={2} height="h-16" />
             <PodiumSpot row={first} place={1} height="h-24" gold />
@@ -89,35 +137,38 @@ export default function BoardPage() {
         )}
 
         {/* full ranked list */}
-        <ul className="mt-6 space-y-2">
-          {rows.map((row, i) => (
-            <li
-              key={row.name}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5
-                ${
-                  row.me
-                    ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30"
-                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
-                }`}
-            >
-              <span className="w-5 text-center text-sm font-bold text-slate-400">
-                {i + 1}
-              </span>
-              <span
-                className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm flex-none"
-                style={{ backgroundColor: colorFor(row.name) }}
+        {board && (
+          <ul className="mt-6 space-y-2">
+            {rows.map((row) => (
+              <li
+                key={row.userId}
+                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5
+                  ${
+                    row.isMe
+                      ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30"
+                      : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                  }`}
               >
-                {row.name[0]}
-              </span>
-              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {row.name}
-              </span>
-              <span className="ml-auto font-heading font-bold text-sm text-slate-900 dark:text-white">
-                {row.points} pts
-              </span>
-            </li>
-          ))}
-        </ul>
+                <span className="w-5 text-center text-sm font-bold text-slate-400">
+                  {row.rank}
+                </span>
+                <span
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm flex-none"
+                  style={{ backgroundColor: colorFor(row.displayName) }}
+                >
+                  {row.displayName[0]}
+                </span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  {row.displayName}
+                  {row.isMe ? " (you)" : ""}
+                </span>
+                <span className="ml-auto font-heading font-bold text-sm text-slate-900 dark:text-white flex-none">
+                  {row.points} pts
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <AppNav />
@@ -131,7 +182,7 @@ function PodiumSpot({
   height,
   gold,
 }: {
-  row: Row;
+  row: LeaderboardRow;
   place: number;
   height: string;
   gold?: boolean;
@@ -140,12 +191,16 @@ function PodiumSpot({
     <div className="flex-1 text-center">
       <span
         className="w-10 h-10 mx-auto rounded-full flex items-center justify-center text-white font-bold text-sm mb-1"
-        style={{ backgroundColor: colorFor(row.name) }}
+        style={{ backgroundColor: colorFor(row.displayName) }}
       >
-        {row.name[0]}
+        {row.displayName[0]}
       </span>
       <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-        {row.name.split(" ")[0]}
+        {row.displayName.split(" ")[0]}
+        {row.isMe ? " (you)" : ""}
+      </p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        {row.points} pts
       </p>
       <div
         className={`mt-1 rounded-t-xl flex items-start justify-center pt-2 font-heading font-extrabold ${height}
