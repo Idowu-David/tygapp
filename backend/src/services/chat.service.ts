@@ -69,7 +69,7 @@ export interface MessageDTO {
   id: string;
   roomId: string;
   userId: string;
-  displayName: string; // first name + last initial
+  displayName: string; // full name (the leaderboard still uses last initial)
   text: string | null; // null once deleted
   deleted: boolean;
   createdAt: string;
@@ -77,10 +77,10 @@ export interface MessageDTO {
 
 type Author = { _id: Types.ObjectId; firstName: string; lastName?: string };
 
+// Chat shows full names so members know exactly who they are talking to.
 function displayName(u: Author | null | undefined) {
   if (!u) return "Former member";
-  const last = (u.lastName ?? "").trim();
-  return last ? `${u.firstName} ${last[0].toUpperCase()}.` : u.firstName;
+  return [u.firstName, u.lastName].map((n) => (n ?? "").trim()).filter(Boolean).join(" ");
 }
 
 function toDTO(m: {

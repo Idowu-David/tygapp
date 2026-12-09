@@ -3,6 +3,10 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+// A setting left blank (SMTP_USER=) counts as not set.
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -16,10 +20,14 @@ const envSchema = z.object({
   // Gmail SMTP for password-reset emails. SMTP_PASS is a Google *app
   // password* (16 characters), not the account password. Both optional: when
   // missing, reset links are printed to the server console instead (dev only).
-  SMTP_USER: z.string().optional(),
-  SMTP_PASS: z.string().optional(),
+  // Just the address (you@gmail.com), never "Name <you@gmail.com>": Gmail
+  // rejects anything else as a bad login (535 BadCredentials).
+  SMTP_USER: optional(
+    z.email("SMTP_USER must be just the Gmail address, e.g. yourclub@gmail.com"),
+  ),
+  SMTP_PASS: optional(z.string()),
   // Display name + address on outgoing mail; defaults to SMTP_USER.
-  MAIL_FROM: z.string().optional(),
+  MAIL_FROM: optional(z.string()),
 });
 
 const parsed = envSchema.safeParse(process.env);
