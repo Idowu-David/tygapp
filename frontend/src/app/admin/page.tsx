@@ -163,6 +163,23 @@ export default function AdminPage() {
           />
         </div>
 
+        <Link
+          href="/admin/members"
+          className="mt-3 flex items-center justify-between rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4"
+        >
+          <span>
+            <span className="font-heading block font-bold text-indigo-950 dark:text-white">
+              👥 Members
+            </span>
+            <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {user.role === "admin"
+                ? "Mute, make leaders, deactivate"
+                : "See the club, mute in chat"}
+            </span>
+          </span>
+          <span className="text-slate-400">›</span>
+        </Link>
+
         {/* This week */}
         <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mt-8">
           This week

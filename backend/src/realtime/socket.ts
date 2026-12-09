@@ -3,6 +3,7 @@ import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env";
 import { IToken } from "../types";
+import User from "../models/User";
 import { resolveRoom } from "../services/chat.service";
 
 // Socket.IO runs on the same HTTP server as Express — the reason this project
@@ -34,14 +35,25 @@ export function initRealtime(httpServer: HttpServer) {
 
   // Same check as the `authenticate` middleware: the httpOnly `token` cookie
   // rides along on the handshake. No valid token, no connection.
-  io.use((socket, next) => {
+  // Like authenticate, status and club come from the database, not the token.
+  io.use(async (socket, next) => {
     const token = readCookie(socket.handshake.headers.cookie, "token");
     if (!token) return next(new Error("UNAUTHENTICATED"));
+    let decoded: IToken;
     try {
-      socket.data.user = jwt.verify(token, env.JWT_SECRET) as IToken;
+      decoded = jwt.verify(token, env.JWT_SECRET) as IToken;
+    } catch {
+      return next(new Error("UNAUTHENTICATED"));
+    }
+    try {
+      const user = await User.findById(decoded.id).select("role status clubId").lean();
+      if (!user || user.status === "deactivated") {
+        return next(new Error("UNAUTHENTICATED"));
+      }
+      socket.data.user = { id: decoded.id, role: user.role, clubId: user.clubId };
       next();
     } catch {
-      next(new Error("UNAUTHENTICATED"));
+      next(new Error("SERVER_ERROR"));
     }
   });
 
@@ -77,4 +89,14 @@ export function broadcastMessage(
 
 export function broadcastDeleted(clubId: string, roomId: string, id: string) {
   io?.to(chatChannel(clubId, roomId)).emit("chat:deleted", { id, roomId });
+}
+
+// Close every live connection a user has, e.g. right after they are
+// deactivated, so they stop receiving chat immediately.
+export async function disconnectUser(userId: string) {
+  if (!io) return;
+  const sockets = await io.fetchSockets();
+  for (const s of sockets) {
+    if ((s.data.user as IToken | undefined)?.id === userId) s.disconnect(true);
+  }
 }

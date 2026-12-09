@@ -11,6 +11,7 @@ import readingScheduleRoutes from "./routes/readingSchedule.route";
 import submissionRoutes from "./routes/submission.route";
 import leaderboardRoutes from "./routes/leaderboard.route";
 import chatRoutes from "./routes/chat.route";
+import memberRoutes from "./routes/member.route";
 import { env } from "./config/env";
 
 const app: Application = express();
@@ -44,5 +45,6 @@ app.use("/api/reading-schedule", readingScheduleRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/members", memberRoutes);
 
 export default app;

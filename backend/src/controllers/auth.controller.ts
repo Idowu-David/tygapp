@@ -175,6 +175,18 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
+    // Checked after the password so this does not reveal account state to
+    // someone who only knows the email.
+    if (user.status === "deactivated") {
+      return res.status(403).json({
+        status: "error",
+        error: {
+          code: "ACCOUNT_DEACTIVATED",
+          message: "This account has been deactivated. Speak to a club leader.",
+        },
+      });
+    }
+
     const club = await findClub(user.clubId);
 
     if (!club) {
