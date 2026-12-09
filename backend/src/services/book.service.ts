@@ -22,8 +22,8 @@ export const newBook = async (
 };
 
 export const findBook = async (
-  bookId: Types.ObjectId,
-  clubId: Types.ObjectId,
+  bookId: Types.ObjectId | string,
+  clubId: Types.ObjectId | string,
 ) => {
   return await Book.findOne({
     _id: bookId,
@@ -31,6 +31,7 @@ export const findBook = async (
   });
 };
 
-export const getAllBooks = async () => { 
-  return await Book.find();
-}
+// Scoped to the caller's club — was Book.find(), which returned every club's books.
+export const getAllBooks = async (clubId: Types.ObjectId | string) => {
+  return await Book.find({ clubId });
+};

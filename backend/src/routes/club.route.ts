@@ -1,4 +1,4 @@
-import Router from "express";
+import { Router } from "express";
 import { requireRole } from "../middlewares/requireRole";
 import { authenticate } from "../middlewares/authenticate";
 import { addNewClub, editClub, setCurrentBook } from "../controllers/club.controller";

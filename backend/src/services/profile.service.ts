@@ -12,12 +12,13 @@ export const getUserStats = async (
   userId: string,
   clubId: string | Types.ObjectId,
 ) => {
-  const existing = await UserStat.findOne({ userId });
+  const existing = await UserStat.findOne({ userId, clubId });
   if (existing) return existing;
 
   return await UserStat.create({ userId, clubId });
 };
 
-export const getAllTeams = async () => {
-  return await Team.find();
+// Scoped to the caller's club — was Team.find(), which returned every club's teams.
+export const getAllTeams = async (clubId: string | Types.ObjectId) => {
+  return await Team.find({ clubId });
 };

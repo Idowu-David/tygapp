@@ -1,58 +1,18 @@
-import { Request, Response } from "express";
-import { getCurrentWeekKey } from "../utils/getCurrentWeek";
-import {
-  readingHistory,
-  getReadingSchedule,
-  newChapter,
-  findReadingSchedule,
-} from "../services/chapter.service";
+import { Response } from "express";
+import { isValidObjectId } from "mongoose";
+import { readingHistory, newChapter } from "../services/chapter.service";
 import { AuthRequest } from "../types";
 import { findClub } from "../services/club.service";
-import { getOrCreateReadingLog, markDayRead } from '../services/readingLog.service';
+import { getOrCreateReadingLog, markDayRead } from "../services/readingLog.service";
+import { findReadingScheduleById } from "../services/readingSchedule.service";
+import { awardDailyRead } from "../services/points.service";
 
-// GET /chapters/current?weekKey
-export const getCurrentChapter = async (req: AuthRequest, res: Response) => {
-  try {
-    const weekKeyQuery = req.query.weekKey as string;
-    const weekKey = getCurrentWeekKey();
-    const clubId = req.user?.clubId;
+// The current week's schedule and closing a schedule are handled by
+// readingSchedule.controller.ts (GET /reading-schedule/current and
+// PATCH /reading-schedule/:id/close). The old getCurrentChapter and
+// closeReadingSchedule duplicates that lived here were retired.
 
-    // Was missing before: without this, getReadingSchedule had no way to
-    // tell one club's current week apart from another club's.
-    if (!clubId) {
-      return res.status(401).json({
-        status: "error",
-        error: { code: "UNAUTHENTICATED", message: "You must be logged in." },
-      });
-    }
-
-    const schedule = await getReadingSchedule(clubId, weekKeyQuery || weekKey);
-
-    if (!schedule) {
-      return res.status(400).json({
-        status: "error",
-        error: {
-          code: "NO_SCHEDULE_FOR_WEEK",
-          message: "Selected week has no chapter",
-        },
-      });
-    }
-
-    return res.status(200).json({
-      status: "success",
-      message: "Reading Schedule fetched successfully",
-      data: schedule,
-    });
-  } catch (error) {
-    console.error(`An internal server error occured: ${error}`);
-    return res.status(500).json({
-      status: "error",
-      error: { code: "SERVER_ERROR", message: "Server error" },
-    });
-  }
-};
-
-// GET /chapters
+// GET /chapters  (published/closed schedules for the club's current book)
 export const getBookHistory = async (req: AuthRequest, res: Response) => {
   try {
     const clubId = req.user?.clubId;
@@ -65,17 +25,21 @@ export const getBookHistory = async (req: AuthRequest, res: Response) => {
     }
 
     const club = await findClub(clubId);
-
     const currentBookId = club?.settings.currentBookId;
 
-    const bookHistory = await readingHistory(clubId, String(currentBookId));
-
-    if (!bookHistory) {
+    // Without this check, String(undefined) === "undefined" was sent as the
+    // bookId, which fails to cast and surfaced as a 500.
+    if (!currentBookId) {
       return res.status(400).json({
         status: "error",
-        error: { code: "NO_CHAPTER", message: "Selected week has no chapter" },
+        error: {
+          code: "NO_CURRENT_BOOK",
+          message: "Your club has no current book set",
+        },
       });
     }
+
+    const bookHistory = await readingHistory(clubId, currentBookId);
 
     return res.status(200).json({
       status: "success",
@@ -123,7 +87,17 @@ export const addChapter = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const bookId = club.settings.currentBookId!;
+    const bookId = club.settings.currentBookId;
+
+    if (!bookId) {
+      return res.status(400).json({
+        status: "error",
+        error: {
+          code: "NO_CURRENT_BOOK",
+          message: "Set the club's current book before adding chapters",
+        },
+      });
+    }
 
     const chapter = await newChapter(
       clubId,
@@ -157,46 +131,19 @@ export const addChapter = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// PATCH /chapters/:id/close  (id = ReadingSchedule id)
-export const closeReadingSchedule = async (req: AuthRequest, res: Response) => {
-  try {
-    const id = req.params.id as string;
-
-    const schedule = await findReadingSchedule(id);
-
-    if (!schedule) {
-      return res.status(400).json({
-        status: "error",
-        error: {
-          code: "NO_SCHEDULE",
-          message: "No schedule was found for this id",
-        },
-      });
-    }
-
-    schedule.status = "closed";
-    await schedule.save();
-
-    return res.status(200).json({
-      status: "success",
-      message: "Reading schedule closed successfully",
-      data: schedule,
-    });
-  } catch (error) {
-    return res.status(400).json({
-      status: "error",
-      error: { code: "SERVER_ERROR", message: `An error occured: ${error}` },
-    });
-  }
+// The schedule id in the URL comes from the client, so confirm it belongs to
+// the caller's club before creating or touching a ReadingLog against it.
+// Without this, a user could create logs against another club's schedule.
+const findClubSchedule = async (clubId: string, scheduleId: string) => {
+  if (!isValidObjectId(scheduleId)) return null;
+  return findReadingScheduleById(clubId, scheduleId);
 };
 
 // GET /chapters/:id/reading  (id = ReadingSchedule id)
-// Returns the logged-in user's own reading progress against this week's
-// schedule. Previously an empty stub — there was no model to back it until
-// ReadingLog was added.
+// Returns the logged-in user's own reading progress against this week's schedule.
 export const getReadingLog = async (req: AuthRequest, res: Response) => {
   try {
-    const scheduleId = req.params.id;
+    const scheduleId = req.params.id as string;
     const userId = req.user?.id;
     const clubId = req.user?.clubId;
 
@@ -204,6 +151,13 @@ export const getReadingLog = async (req: AuthRequest, res: Response) => {
       return res.status(401).json({
         status: "error",
         error: { code: "UNAUTHENTICATED", message: "You must be logged in." },
+      });
+    }
+
+    if (!(await findClubSchedule(String(clubId), scheduleId))) {
+      return res.status(404).json({
+        status: "error",
+        error: { code: "NOT_FOUND", message: "Reading schedule not found" },
       });
     }
 
@@ -230,7 +184,7 @@ export const getReadingLog = async (req: AuthRequest, res: Response) => {
 // This is what Home's "I read today" button will actually call once wired up.
 export const logDailyReading = async (req: AuthRequest, res: Response) => {
   try {
-    const scheduleId = req.params.id;
+    const scheduleId = req.params.id as string;
     const userId = req.user?.id;
     const clubId = req.user?.clubId;
 
@@ -241,13 +195,38 @@ export const logDailyReading = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    const schedule = await findClubSchedule(String(clubId), scheduleId);
+    if (!schedule) {
+      return res.status(404).json({
+        status: "error",
+        error: { code: "NOT_FOUND", message: "Reading schedule not found" },
+      });
+    }
+
     // Monday = 0 ... Sunday = 6. This assumes one timezone for now and
     // ignores the club's configured settings.timezone — fine for an MVP in
     // a single timezone, worth revisiting if that ever changes.
     const jsDay = new Date().getDay(); // JS: Sunday = 0 ... Saturday = 6
     const dayIndex = (jsDay + 6) % 7; // rotate so Monday = 0
 
-    const log = await markDayRead(userId, scheduleId, clubId, dayIndex);
+    const { log, newlyRead } = await markDayRead(
+      userId,
+      scheduleId,
+      clubId,
+      dayIndex,
+    );
+
+    // 1 point for a newly marked day, max 3 per week (enforced in
+    // awardDailyRead). Only while the week is open, not once it's closed.
+    const pointsAwarded =
+      newlyRead && schedule.status === "published"
+        ? await awardDailyRead({
+            clubId,
+            userId,
+            scheduleId,
+            weekKey: schedule.weekKey,
+          })
+        : 0;
 
     return res.status(200).json({
       status: "success",
@@ -256,6 +235,7 @@ export const logDailyReading = async (req: AuthRequest, res: Response) => {
         status: log.status,
         percent: log.percent,
         dailyReads: log.dailyReads,
+        pointsAwarded,
       },
     });
   } catch (error) {

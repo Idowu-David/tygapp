@@ -3,6 +3,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -21,10 +22,23 @@ export type CurrentUser = {
   role: string;
 };
 
+// The UserStat document /auth/me returns alongside the user.
+export type UserStats = {
+  totalPoints: number;
+  weeklyStreak: number;
+  bestStreak: number;
+  chaptersSubmitted: number;
+  lastSubmission: string | null;
+};
+
+type MeResponse = { user: CurrentUser; stats: UserStats };
+
 type UserContextValue = {
   user: CurrentUser | null;
+  stats: UserStats | null; // null until /auth/me has answered
   loading: boolean; // true while we're checking if a session already exists
   setUser: (user: CurrentUser | null) => void;
+  refreshStats: () => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -32,18 +46,43 @@ const UserContext = createContext<UserContextValue | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [stats, setStats] = useState<UserStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   // On first load (or a full page refresh), ask the backend "who am I?"
-  // using the httpOnly cookie register/login now set. If there's no valid
+  // using the httpOnly cookie register/login set. If there's no valid
   // session, this fails quietly and the user just stays logged out — that's
   // expected, not a bug.
   useEffect(() => {
-    apiRequest<CurrentUser>("/auth/me")
-      .then(setUser)
+    apiRequest<MeResponse>("/auth/me")
+      .then((data) => {
+        setUser(data.user);
+        setStats(data.stats);
+      })
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, []);
+
+  const refreshStats = useCallback(async () => {
+    try {
+      const data = await apiRequest<MeResponse>("/auth/me");
+      setStats(data.stats);
+    } catch (err) {
+      if (err instanceof ApiError)
+        console.warn("Could not load stats:", err.message);
+    }
+  }, []);
+
+  // Login and register call setUser with only the user (their responses
+  // don't include stats), so fetch the stats at that moment.
+  const setUserAndLoadStats = useCallback(
+    (next: CurrentUser | null) => {
+      setUser(next);
+      setStats(null);
+      if (next) refreshStats();
+    },
+    [refreshStats],
+  );
 
   async function logout() {
     try {
@@ -53,10 +92,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
         console.warn("Logout request failed:", err.message);
     }
     setUser(null);
+    setStats(null);
   }
 
   return (
-    <UserContext.Provider value={{ user, loading, setUser, logout }}>
+    <UserContext.Provider
+      value={{
+        user,
+        stats,
+        loading,
+        setUser: setUserAndLoadStats,
+        refreshStats,
+        logout,
+      }}
+    >
       {children}
     </UserContext.Provider>
   );

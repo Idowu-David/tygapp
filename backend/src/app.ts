@@ -2,11 +2,13 @@ import express, { Application, Request, Response } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { requestLogger } from "./middlewares/logger";
-import authRoutes from "../src/routes/auth.route";
-import chapterRoutes from "../src/routes/chapter.route";
-import bookRoutes from "../src/routes/book.route";
-import clubRoutes from "../src/routes/club.route";
-import profileRoutes from "../src/routes/profile.route";
+import authRoutes from "./routes/auth.route";
+import chapterRoutes from "./routes/chapter.route";
+import bookRoutes from "./routes/book.route";
+import clubRoutes from "./routes/club.route";
+import profileRoutes from "./routes/profile.route";
+import readingScheduleRoutes from "./routes/readingSchedule.route";
+import submissionRoutes from "./routes/submission.route";
 
 const app: Application = express();
 
@@ -17,10 +19,7 @@ app.use(
   }),
 );
 
-// ...
-app.use(cookieParser()); // <-- add this, before express.json() and routes
-app.use(express.json());
-
+app.use(cookieParser()); // must run before routes so req.cookies.token exists
 app.use(express.json());
 
 // Logger middleware
@@ -37,6 +36,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/chapters", chapterRoutes);
 app.use("/api/books", bookRoutes);
 app.use("/api/clubs", clubRoutes);
-// app.use("/api/profile", )
+app.use("/api/profile", profileRoutes);
+app.use("/api/reading-schedule", readingScheduleRoutes);
+app.use("/api/submissions", submissionRoutes);
 
 export default app;

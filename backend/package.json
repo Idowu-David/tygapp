@@ -11,7 +11,8 @@
     "seed": "ts-node src/seed.ts",
     "seed:club": "tsx src/scripts/seedClub.ts",
     "seed:book": "tsx src/scripts/seedBook.ts",
-    "seed:chapter": "tsx src/scripts/seedChapter.ts"
+    "seed:chapter": "tsx src/scripts/seedChapter.ts",
+    "seed:schedule": "tsx src/scripts/seedReadingSchedule.ts"
   },
   "keywords": [],
   "author": "",

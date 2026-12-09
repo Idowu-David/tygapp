@@ -28,7 +28,7 @@ async function seedClub() {
     joinCode: "TYG",
     settings: {
       timezone: "Africa/Lagos",
-      minWords: 10,
+      minReflectionWords: 10, // was `minWords`, which isn't on the schema and was silently dropped
       pauseWeeksPerTerm: 1,
       requireGuardianConsentUnder18: true,
       // currentBookId is left unset here — set it after you seed a Book,

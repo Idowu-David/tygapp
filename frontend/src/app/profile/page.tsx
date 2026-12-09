@@ -6,25 +6,19 @@ import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
 import { useUser } from "@/context/UserContext";
 
-// Real: user.firstName/lastName/email/role come from GET /me via useUser().
-// Still mock, because the backend doesn't have these yet:
-//   GET /me/stats      -> totalPoints, weeklyStreak, rank, team
-//   GET /me/badges     -> earned badges
-const MOCK = {
-  team: "Team Gold",
-  teamColor: "#F2B53A",
-  streak: 3,
-  points: 46,
-  rank: 4,
-  badges: [
-    { icon: "🔥", label: "3-week streak", earned: true },
-    { icon: "📖", label: "First chapter", earned: true },
-    { icon: "⭐", label: "Perfect score", earned: true },
-    { icon: "🏆", label: "Top 3 finish", earned: false },
-    { icon: "💬", label: "Team player", earned: false },
-    { icon: "🎯", label: "10 chapters", earned: false },
-  ],
-};
+// Real: user and stats both come from GET /auth/me via useUser().
+// Not shown yet, because the backend has nothing to back them:
+//   - team: the User model has no teamId, so members can't join a team yet
+//   - rank: needs a leaderboard endpoint
+//   - earned badges: there's no badge model, so every badge shows locked
+const BADGES = [
+  { icon: "🔥", label: "3-week streak" },
+  { icon: "📖", label: "First chapter" },
+  { icon: "⭐", label: "Perfect score" },
+  { icon: "🏆", label: "Top 3 finish" },
+  { icon: "💬", label: "Team player" },
+  { icon: "🎯", label: "10 chapters" },
+];
 
 const COLORS = [
   "#2E7DD7",
@@ -40,7 +34,7 @@ function colorFor(name: string) {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, loading, logout } = useUser();
+  const { user, stats, loading, logout } = useUser();
 
   // Redirects belong in an effect, not in render — calling router.replace()
   // directly in the render body triggers React's "Cannot update a component
@@ -89,37 +83,33 @@ export default function ProfilePage() {
 
         {/* stats */}
         <div className="grid grid-cols-3 gap-2 mt-3">
-          <StatCard label="Streak" value={`${MOCK.streak}🔥`} />
-          <StatCard label="Points" value={`${MOCK.points}`} />
-          <StatCard label="Rank" value={`#${MOCK.rank}`} />
-        </div>
-
-        {/* team */}
-        <div className="mt-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
-          <span
-            className="w-9 h-9 rounded-full flex-none"
-            style={{ backgroundColor: MOCK.teamColor }}
+          <StatCard
+            label="Streak"
+            value={stats ? `${stats.weeklyStreak}🔥` : "–"}
           />
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              My team
-            </p>
-            <p className="font-heading font-bold text-indigo-950 dark:text-white">
-              {MOCK.team}
-            </p>
-          </div>
+          <StatCard
+            label="Points"
+            value={stats ? `${stats.totalPoints}` : "–"}
+          />
+          <StatCard
+            label="Best streak"
+            value={stats ? `${stats.bestStreak}` : "–"}
+          />
         </div>
 
         {/* badges */}
         <div className="mt-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
-          <h2 className="font-heading font-bold text-indigo-950 dark:text-white mb-3">
+          <h2 className="font-heading font-bold text-indigo-950 dark:text-white mb-1">
             Badges
           </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            Badges unlock as you read. Coming soon.
+          </p>
           <div className="grid grid-cols-3 gap-3">
-            {MOCK.badges.map((b) => (
+            {BADGES.map((b) => (
               <div
                 key={b.label}
-                className={`flex flex-col items-center text-center gap-1 ${!b.earned ? "opacity-30" : ""}`}
+                className="flex flex-col items-center text-center gap-1 opacity-30"
               >
                 <span className="text-2xl">{b.icon}</span>
                 <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-tight">

@@ -14,7 +14,6 @@ export type PointCode =
 export interface IPointsLog {
   clubId: Types.ObjectId;
   userId: Types.ObjectId;
-  taskId?: Types.ObjectId;
   weekKey: string;
   month: string; // 'YYYY-MM', for monthly leaderboard queries
   code: PointCode;
@@ -31,7 +30,6 @@ const pointsLogSchema = new Schema<IPointsLog>(
   {
     clubId: { type: Schema.Types.ObjectId, ref: "Club", required: true },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    taskId: { type: Schema.Types.ObjectId, ref: "Task" },
     weekKey: { type: String, required: true },
     month: { type: String, required: true },
     code: {

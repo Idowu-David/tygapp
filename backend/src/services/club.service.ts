@@ -23,20 +23,24 @@ export const newClub = async (
   });
 };
 
-export const findClub = async (clubId: Types.ObjectId) => {
-  return await Club.findOne(clubId);
+// Must be findById, not findOne(clubId): req.user.clubId comes out of the
+// decoded JWT as a *string*, and Mongoose turns findOne("<string>") into the
+// empty filter {} — which silently returns the first club in the database.
+export const findClub = async (clubId: Types.ObjectId | string) => {
+  return await Club.findById(clubId);
 };
 
 export const getClubId = async (joinCode: string) => {
   return await Club.findOne({ joinCode }).select("_id").lean();
 };
 
+// Scoped by the caller's clubId (from req.user), never by a join code.
 export const updateClub = async (
-  clubCode: string,
+  clubId: Types.ObjectId | string,
   updates: Record<string, unknown>,
 ) => {
-  return await Club.findOneAndUpdate(
-    { joinCode: clubCode },
+  return await Club.findByIdAndUpdate(
+    clubId,
     { $set: updates },
     { returnDocument: "after", runValidators: true },
   );

@@ -2,25 +2,16 @@ import { Chapter } from "../models/Chapter";
 import ReadingSchedule from "../models/ReadingSchedule";
 import { Types } from "mongoose";
 
-// Was missing clubId entirely, so two clubs reading two different books
-// could collide on the same weekKey. clubId is now required and always
-// comes from req.user.clubId in the controller — never from client input.
-export const getReadingSchedule = async (
-  clubId: Types.ObjectId | string,
-  weekKey: string,
-) => {
-  return await ReadingSchedule.findOne({
-    clubId,
-    weekKey,
-  });
-};
+// Reading-schedule lookups (current week, by id, close) live in
+// readingSchedule.service.ts — the old getReadingSchedule/findReadingSchedule
+// duplicates that used to be here were retired in favour of those.
 
 // Was querying a field called `currentBookId`, which doesn't exist on this
 // schema — the real field is `bookId` (see ReadingSchedule.ts). That bug
 // meant this always returned an empty array, for every club.
 export const readingHistory = async (
-  clubId: Types.ObjectId,
-  bookId: string,
+  clubId: Types.ObjectId | string,
+  bookId: Types.ObjectId | string,
 ) => {
   return await ReadingSchedule.find({
     clubId,
@@ -30,8 +21,8 @@ export const readingHistory = async (
 };
 
 export const newChapter = async (
-  clubId: Types.ObjectId,
-  bookId: Types.ObjectId,
+  clubId: Types.ObjectId | string,
+  bookId: Types.ObjectId | string,
   number: number,
   title: string,
   keyScripture: string[],
@@ -42,11 +33,5 @@ export const newChapter = async (
     title,
     keyScripture,
     number,
-  });
-};
-
-export const findReadingSchedule = async (id: string) => {
-  return await ReadingSchedule.findOne({
-    chapterIds: id,
   });
 };

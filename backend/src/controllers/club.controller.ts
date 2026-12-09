@@ -1,11 +1,5 @@
-import { Club, IClub } from "../models/Club";
 import { findBook } from "../services/book.service";
-import {
-  findClub,
-  ISettings,
-  newClub,
-  updateClub,
-} from "../services/club.service";
+import { findClub, newClub, updateClub } from "../services/club.service";
 import { AuthRequest } from "../types";
 import { Response } from "express";
 import { Types } from "mongoose";
@@ -26,8 +20,10 @@ export const addNewClub = async (req: AuthRequest, res: Response) => {
     if (!name || !joinCode) {
       return res.status(400).json({
         status: "error",
-        code: "INCOMPLETE_PAYLOAD",
-        message: "name and joincode are required",
+        error: {
+          code: "INCOMPLETE_PAYLOAD",
+          message: "name and joincode are required",
+        },
       });
     }
 
@@ -43,8 +39,7 @@ export const addNewClub = async (req: AuthRequest, res: Response) => {
     if (!club) {
       return res.status(400).json({
         status: "error",
-        code: "ADD_CLUB_ERROR",
-        message: "Failed to add new club",
+        error: { code: "ADD_CLUB_ERROR", message: "Failed to add new club" },
       });
     }
 
@@ -56,14 +51,12 @@ export const addNewClub = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     return res.status(400).json({
       status: "error",
-      code: "SERVER_ERROR",
-      message: `An error occured: ${error}`,
+      error: { code: "SERVER_ERROR", message: `An error occured: ${error}` },
     });
   }
 };
 
-// TODO fix the editClub code
-// PATCH /clubs
+// PATCH /clubs  (route still commented out in club.route.ts)
 export const editClub = async (req: AuthRequest, res: Response) => {
   try {
     const clubId = req.user?.clubId;
@@ -71,8 +64,10 @@ export const editClub = async (req: AuthRequest, res: Response) => {
     if (!clubId) {
       return res.status(401).json({
         status: "error",
-        code: "UNAUTHORIZED",
-        message: "You must be authenticated to edit a club",
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "You must be authenticated to edit a club",
+        },
       });
     }
 
@@ -122,20 +117,24 @@ export const editClub = async (req: AuthRequest, res: Response) => {
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         status: "error",
-        code: "EMPTY_UPDATE",
-        message: "Provide at least one field to update",
+        error: {
+          code: "EMPTY_UPDATE",
+          message: "Provide at least one field to update",
+        },
       });
     }
 
-    const updatedClub = await updateClub("GELM", updates);
-
-    console.log("UPdated club: ", updatedClub);
+    // Was updateClub("GELM", updates): a hard-coded join code, so it edited
+    // that one club no matter who was logged in. Now scoped to the caller.
+    const updatedClub = await updateClub(clubId, updates);
 
     if (!updatedClub) {
       return res.status(404).json({
         status: "error",
-        code: "CLUB_NOT_FOUND",
-        message: "Club not found or could not be updated",
+        error: {
+          code: "CLUB_NOT_FOUND",
+          message: "Club not found or could not be updated",
+        },
       });
     }
 
@@ -149,8 +148,10 @@ export const editClub = async (req: AuthRequest, res: Response) => {
 
     return res.status(500).json({
       status: "error",
-      code: "INTERNAL_SERVER_ERROR",
-      message: "An unexpected error occurred while updating the club",
+      error: {
+        code: "INTERNAL_SERVER_ERROR",
+        message: "An unexpected error occurred while updating the club",
+      },
     });
   }
 };
@@ -164,8 +165,7 @@ export const setCurrentBook = async (req: AuthRequest, res: Response) => {
     if (!clubId) {
       return res.status(400).json({
         status: "error",
-        code: "CLUB_ID_ERROR",
-        message: "Club ID is required",
+        error: { code: "CLUB_ID_ERROR", message: "Club ID is required" },
       });
     }
 
@@ -174,7 +174,7 @@ export const setCurrentBook = async (req: AuthRequest, res: Response) => {
     if (!book) {
       return res.status(404).json({
         status: "error",
-        message: "Book not found in this club",
+        error: { code: "BOOK_NOT_FOUND", message: "Book not found in this club" },
       });
     }
 
@@ -183,8 +183,7 @@ export const setCurrentBook = async (req: AuthRequest, res: Response) => {
     if (!club) {
       return res.status(404).json({
         status: "error",
-        code: "CLUB_NOT_FOUND",
-        message: "Club not found",
+        error: { code: "CLUB_NOT_FOUND", message: "Club not found" },
       });
     }
 
@@ -201,8 +200,7 @@ export const setCurrentBook = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     return res.status(400).json({
       status: "error",
-      code: "SERVER_ERROR",
-      message: `An error occured: ${error}`,
+      error: { code: "SERVER_ERROR", message: `An error occured: ${error}` },
     });
   }
 };

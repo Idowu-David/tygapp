@@ -41,7 +41,9 @@ export const register = async (req: Request, res: Response) => {
       nickname,
     } = req.body;
 
-    if (!firstName || !lastName || !email || !password) {
+    // joinCode must be checked here: getClubId({ joinCode: undefined }) is
+    // turned into the empty filter {} by Mongoose and matches the first club.
+    if (!firstName || !lastName || !email || !password || !joinCode) {
       return res.status(400).json({
         status: "error",
         error: {

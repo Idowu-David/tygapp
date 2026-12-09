@@ -37,5 +37,5 @@ export const getUserByID = async (id: string) => {
 export const getUserResetToken = async (token: string) => { 
   return await User.findOne({
     resetPasswordToken: token,
-  }).select("+resetPasswordToken +resetPasswordTokenExpiry +password");
+  }).select("+resetPasswordToken +resetPasswordTokenExpiry");
 }

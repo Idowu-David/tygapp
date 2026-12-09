@@ -28,6 +28,9 @@ export const getOrCreateReadingLog = async (
 // `dayIndex` (0 = Monday ... 6 = Sunday) is computed by the caller — kept
 // out of this function so the service layer doesn't need to know about
 // timezones or "what day is it".
+//
+// `newlyRead` is true only when this call actually marked a day that wasn't
+// marked before — the daily-read point is awarded only in that case.
 export const markDayRead = async (
   userId: Types.ObjectId | string,
   scheduleId: Types.ObjectId | string,
@@ -35,8 +38,9 @@ export const markDayRead = async (
   dayIndex: number,
 ) => {
   const log = await getOrCreateReadingLog(userId, scheduleId, clubId);
+  const newlyRead = !log.dailyReads[dayIndex];
 
-  if (!log.dailyReads[dayIndex]) {
+  if (newlyRead) {
     log.dailyReads[dayIndex] = true;
 
     const daysRead = log.dailyReads.filter(Boolean).length;
@@ -48,5 +52,5 @@ export const markDayRead = async (
     await log.save();
   }
 
-  return log;
+  return { log, newlyRead };
 };

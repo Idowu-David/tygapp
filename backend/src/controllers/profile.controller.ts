@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import { getUserByID } from "../services/auth.service";
 import { AuthRequest } from "../types";
 import { getAllTeams, getUserStats } from "../services/profile.service";
@@ -29,10 +29,19 @@ export const getMe = async (req: AuthRequest, res: Response) => {
     // it creates a UserStat document on first fetch if one doesn't exist yet.
     const userStat = await getUserStats(id, clubId);
 
+    // `user` uses the exact same split shape that register and login return,
+    // so the frontend's CurrentUser type fits all three. Sending the raw
+    // Mongoose document here gave `_id` instead of `id`.
     return res.status(200).json({
       status: "success",
       data: {
-        user: user,
+        user: {
+          id: user._id.toString(),
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: user.role,
+        },
         stats: userStat,
       },
     });
@@ -45,10 +54,19 @@ export const getMe = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// GET /teams
-export const getTeams = async (req: Request, res: Response) => {
+// GET /profile/teams  (teams in the caller's own club only)
+export const getTeams = async (req: AuthRequest, res: Response) => {
   try {
-    const teams = await getAllTeams();
+    const clubId = req.user?.clubId;
+
+    if (!clubId) {
+      return res.status(401).json({
+        status: "error",
+        error: { code: "UNAUTHENTICATED", message: "You must be logged in." },
+      });
+    }
+
+    const teams = await getAllTeams(clubId);
 
     return res.status(200).json({
       status: "success",

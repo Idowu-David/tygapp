@@ -20,7 +20,8 @@ export interface ITakeaway {
 export interface ISubmission {
   clubId: Types.ObjectId;
   userId: Types.ObjectId;
-  taskId: Types.ObjectId; // reviews are submitted per Task, not per Chapter
+  scheduleId: Types.ObjectId; // the ReadingSchedule (week) this review is for
+  weekKey: string; // copied from the schedule, for weekly queries
   takeaways: ITakeaway[]; // exactly 5, enforced at the Zod validation layer
   applyText?: string;
   submittedAt: Date;
@@ -56,7 +57,12 @@ const submissionSchema = new Schema<ISubmission>(
       index: true,
     },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    taskId: { type: Schema.Types.ObjectId, ref: "Task", required: true },
+    scheduleId: {
+      type: Schema.Types.ObjectId,
+      ref: "ReadingSchedule",
+      required: true,
+    },
+    weekKey: { type: String, required: true },
     takeaways: { type: [takeawaySchema], required: true },
     applyText: { type: String, maxlength: 500 },
     submittedAt: { type: Date, default: Date.now },
@@ -73,9 +79,10 @@ const submissionSchema = new Schema<ISubmission>(
   { timestamps: true },
 );
 
-// one submission per member per task — this is what makes a second submit attempt
-// throw AppError("CONFLICT", ..., 409) instead of creating a duplicate
-submissionSchema.index({ userId: 1, taskId: 1 }, { unique: true });
-submissionSchema.index({ clubId: 1, taskId: 1, reviewStatus: 1 });
+// One submission per member per week. A second submit hits this unique index
+// (error code 11000), which the service turns into a 409 CONFLICT.
+submissionSchema.index({ userId: 1, scheduleId: 1 }, { unique: true });
+// Leader review queue + peer-similarity lookups.
+submissionSchema.index({ clubId: 1, scheduleId: 1, reviewStatus: 1 });
 
 export const Submission = model<ISubmission>("Submission", submissionSchema);

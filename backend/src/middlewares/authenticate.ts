@@ -1,4 +1,4 @@
-// src/middleware/authenticate.ts
+// src/middlewares/authenticate.ts
 import { Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { AuthRequest, IToken } from "../types";
