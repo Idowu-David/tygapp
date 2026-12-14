@@ -11,6 +11,7 @@ import {
   POINTS,
   STREAK_BONUS_MIN_WEEKS,
 } from "./points.service";
+import { notify } from "./notification.service";
 
 type Id = Types.ObjectId | string;
 
@@ -313,6 +314,13 @@ export async function reviewSubmission(input: {
       t.removed = true;
       submission.pointsAwarded += pts;
       submission.reviewStatus = "adjusted";
+      await notify(
+        clubId,
+        [submission.userId],
+        "TAKEAWAY_REMOVED",
+        `A leader removed one of your takeaways for ${submission.weekKey}: "${review.reason}"`,
+        "/review",
+      );
     } else {
       if (t.starBonus) {
         throw new AppError("CONFLICT", "That takeaway already has a star.", 409);
@@ -325,6 +333,13 @@ export async function reviewSubmission(input: {
       });
       t.starBonus = true;
       submission.pointsAwarded += pts;
+      await notify(
+        clubId,
+        [submission.userId],
+        "TAKEAWAY_STARRED",
+        `⭐ A leader starred one of your takeaways! +${POINTS.STAR_BONUS} pt`,
+        "/review",
+      );
     }
   }
 

@@ -12,6 +12,8 @@ import submissionRoutes from "./routes/submission.route";
 import leaderboardRoutes from "./routes/leaderboard.route";
 import chatRoutes from "./routes/chat.route";
 import memberRoutes from "./routes/member.route";
+import teamRoutes from "./routes/team.route";
+import notificationRoutes from "./routes/notification.route";
 import { env } from "./config/env";
 
 const app: Application = express();
@@ -46,5 +48,7 @@ app.use("/api/submissions", submissionRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/members", memberRoutes);
+app.use("/api/teams", teamRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 export default app;

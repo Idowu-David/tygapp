@@ -1,17 +1,33 @@
 // src/app/profile/page.tsx
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
 import { useUser } from "@/context/UserContext";
 import { useMyRank } from "@/lib/leaderboard";
+import { apiRequest } from "@/lib/apiClient";
 
 // Real: user and stats both come from GET /auth/me via useUser().
+// Team: GET /teams/mine (an admin puts members in teams; null until then).
 // Not shown yet, because the backend has nothing to back them:
-//   - team: the User model has no teamId, so members can't join a team yet
 //   - earned badges: there's no badge model, so every badge shows locked
+
+type MyTeam = {
+  id: string;
+  name: string;
+  color: string;
+  points: number;
+  members: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    totalPoints: number;
+    isMe: boolean;
+  }[];
+};
 const BADGES = [
   { icon: "🔥", label: "3-week streak" },
   { icon: "📖", label: "First chapter" },
@@ -37,6 +53,20 @@ export default function ProfilePage() {
   const router = useRouter();
   const { user, stats, loading, logout } = useUser();
   const rank = useMyRank(!!user, stats?.totalPoints);
+  // undefined = loading, null = not in a team
+  const [team, setTeam] = useState<MyTeam | null | undefined>(undefined);
+  const isAdmin = user?.role === "admin";
+
+  useEffect(() => {
+    if (!user || isAdmin) return;
+    let cancelled = false;
+    apiRequest<MyTeam | null>("/teams/mine")
+      .then((t) => !cancelled && setTeam(t))
+      .catch(() => !cancelled && setTeam(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [user, isAdmin]);
 
   // Redirects belong in an effect, not in render — calling router.replace()
   // directly in the render body triggers React's "Cannot update a component
@@ -96,6 +126,9 @@ export default function ProfilePage() {
           <StatCard label="Rank" value={rank !== null ? `#${rank}` : "–"} />
         </div>
 
+        {/* team (admins run the club and aren't in a team) */}
+        {!isAdmin && team !== undefined && <TeamCard team={team} />}
+
         {/* badges */}
         <div className="mt-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
           <h2 className="font-heading font-bold text-indigo-950 dark:text-white mb-1">
@@ -153,6 +186,66 @@ function StatCard({ label, value }: { label: string; value: string }) {
       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
         {label}
       </p>
+    </div>
+  );
+}
+
+function TeamCard({ team }: { team: MyTeam | null }) {
+  if (!team) {
+    return (
+      <div className="mt-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
+        <h2 className="font-heading font-bold text-indigo-950 dark:text-white">
+          My team
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          You&apos;re not in a team yet. An admin will add you soon, and
+          you&apos;ll get a notification when they do.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div
+        className="px-4 py-3 text-white flex items-center justify-between"
+        style={{ backgroundColor: team.color }}
+      >
+        <div>
+          <p className="text-[11px] opacity-90">My team</p>
+          <h2 className="font-heading text-lg font-extrabold">{team.name}</h2>
+        </div>
+        <div className="text-right">
+          <p className="font-heading text-lg font-extrabold">{team.points}</p>
+          <p className="text-[11px] opacity-90">team pts</p>
+        </div>
+      </div>
+      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        {team.members
+          .slice()
+          .sort((a, b) => b.totalPoints - a.totalPoints)
+          .map((m) => (
+            <li
+              key={m.id}
+              className={`flex items-center justify-between px-4 py-2 text-sm ${
+                m.isMe ? "bg-amber-50 dark:bg-amber-950/30" : ""
+              }`}
+            >
+              <span className="text-slate-800 dark:text-slate-100">
+                {m.firstName} {m.lastName[0] ? `${m.lastName[0]}.` : ""}
+                {m.isMe && <span className="text-slate-400"> (you)</span>}
+                {m.role === "leader" && (
+                  <span className="ml-1.5 text-[10px] font-bold rounded-full px-1.5 py-0.5 bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                    Leader
+                  </span>
+                )}
+              </span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {m.totalPoints} pts
+              </span>
+            </li>
+          ))}
+      </ul>
     </div>
   );
 }

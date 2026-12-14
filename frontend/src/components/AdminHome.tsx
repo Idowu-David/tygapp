@@ -271,9 +271,15 @@ export function AdminHome({ user }: { user: CurrentUser }) {
             <p className="font-heading font-bold text-indigo-950 dark:text-white mt-1">Club settings</p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Books, chapters, code</p>
           </Link>
-          <Link href="/admin/members" className={`${card} block col-span-2`}>
-            <p className="font-heading font-bold text-indigo-950 dark:text-white">👥 Members</p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Roles, muting, deactivated accounts</p>
+          <Link href="/admin/members" className={`${card} block`}>
+            <p className="text-xl">👥</p>
+            <p className="font-heading font-bold text-indigo-950 dark:text-white mt-1">Members</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Roles, muting, accounts</p>
+          </Link>
+          <Link href="/admin/teams" className={`${card} block`}>
+            <p className="text-xl">🧩</p>
+            <p className="font-heading font-bold text-indigo-950 dark:text-white mt-1">Team grouping</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Put members in teams</p>
           </Link>
         </div>
       </div>

@@ -262,6 +262,17 @@ export default function AdminPage() {
                 Name, join code, books and chapters
               </p>
             </Link>
+            <Link
+              href="/admin/teams"
+              className="mt-3 block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4"
+            >
+              <p className="font-heading font-bold text-indigo-950 dark:text-white">
+                🧩 Team grouping
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Put members in teams, rename teams
+              </p>
+            </Link>
           </>
         )}
       </div>

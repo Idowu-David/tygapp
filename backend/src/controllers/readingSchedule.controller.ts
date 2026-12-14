@@ -10,6 +10,7 @@ import {
   closeReadingSchedule,
   bookAndChaptersBelongToClub,
 } from "../services/readingSchedule.service";
+import { notify, readerIds } from "../services/notification.service";
 
 const FOREIGN_REFS_ERROR = {
   status: "error",
@@ -353,6 +354,15 @@ export const publish = async (req: AuthRequest, res: Response) => {
         },
       });
     }
+
+    // Only a draft can be published, so this fires once per week.
+    await notify(
+      clubId,
+      await readerIds(clubId),
+      "WEEK_PUBLISHED",
+      `📖 New reading week is live: ${schedule.title}`,
+      "/home",
+    );
 
     return res.status(200).json({ status: "success", data: schedule });
   } catch (error) {

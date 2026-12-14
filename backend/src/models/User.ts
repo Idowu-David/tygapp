@@ -12,6 +12,7 @@ export interface IUser {
   status: "active" | "muted" | "deactivated";
   clubId: Types.ObjectId;
   avatarColor: string;
+  teamId?: Types.ObjectId | null;
   resetPasswordToken?: string;
   resetPasswordTokenExpiry?: Date;
   passwordChangedAt?: Date;
@@ -32,6 +33,9 @@ const userSchema = new mongoose.Schema<IUser>(
       required: true,
       index: true,
     },
+    // Set by an admin on the Team grouping page; null = not in a team.
+    // Admins are never placed in a team (they don't read in the club).
+    teamId: { type: Schema.Types.ObjectId, ref: "Team", default: null, index: true },
     status: {
       type: String,
       enum: ["active", "muted", "deactivated"],

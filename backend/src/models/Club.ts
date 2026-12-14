@@ -18,6 +18,9 @@ export interface IClub {
     quiz: number;
     discussion: number;
   };
+  // Who was #1 on the all-time leaderboard last time points changed, so
+  // "you're #1" is announced once per takeover rather than on every award.
+  topReaderId?: Types.ObjectId | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -41,6 +44,7 @@ const clubSchema = new Schema<IClub>(
       quiz: { type: Number, default: 5 },
       discussion: { type: Number, default: 2 },
     },
+    topReaderId: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true },
 );
