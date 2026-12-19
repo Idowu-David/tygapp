@@ -104,7 +104,6 @@ function MemberHome() {
   // weekly cap of 3 is reached)
   const [confirming, setConfirming] = useState<number | null>(null);
 
-  const today = todayIndex();
   // Refetches whenever total points change (e.g. after "I read today").
   const rank = useMyRank(!!user, stats?.totalPoints);
 
@@ -151,6 +150,7 @@ function MemberHome() {
   }, [user]);
 
   async function handleReadToday() {
+    const today = todayIndex();
     if (!schedule || !log || log.dailyReads[today] || saving) return;
 
     // Optimistic: update straight away, roll back if the request fails.
@@ -191,6 +191,10 @@ function MemberHome() {
     );
   }
 
+  // Read the clock only after the early return above. With Cache Components
+  // the first (logged-out, loading) render is prerendered at build time,
+  // and reading the current time there fails the build.
+  const today = todayIndex();
   const percent = log?.percent ?? 0;
   const dailyReads = log?.dailyReads ?? Array(7).fill(false);
   const daysCount = dailyReads.filter(Boolean).length;

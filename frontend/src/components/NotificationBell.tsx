@@ -88,11 +88,11 @@ export function NotificationBell() {
   const unread = feed?.unread ?? 0;
 
   return (
-    <div ref={panelRef} className="fixed top-3 right-3 z-50">
+    <div ref={panelRef} className="fixed top-4 right-16 z-50">
       <button
         onClick={toggle}
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-        className="relative w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-center text-lg"
+        className="relative w-9 h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-center text-lg"
       >
         🔔
         {unread > 0 && (
@@ -103,7 +103,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-5rem)] max-h-[70vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg">
           <p className="font-heading font-bold text-indigo-950 dark:text-white px-4 pt-3 pb-2">
             Notifications
           </p>
