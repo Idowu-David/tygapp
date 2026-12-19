@@ -23,12 +23,16 @@ const generateToken = ({ id, role, clubId }: IToken): string => {
 
 // Centralizes cookie options so register/login/logout always agree on them.
 // httpOnly stops frontend JS from ever touching the token (XSS protection).
-// sameSite: "lax" is fine for same-site dev (localhost:3000 -> localhost:5000);
-// revisit if frontend and backend ever end up on different top-level domains.
+// In dev, frontend and API are both on localhost, so "lax" works over http.
+// In production the frontend (vercel.app) and API (onrender.com) are
+// different sites: browsers only send the cookie cross-site when it is
+// sameSite "none", and "none" requires secure (https). CORS still limits
+// which origin may make credentialed requests (WEB_ORIGIN).
+const isProd = process.env.NODE_ENV === "production";
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  secure: isProd,
+  sameSite: (isProd ? "none" : "lax") as "none" | "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days — matches the JWT's expiresIn
 };
 
