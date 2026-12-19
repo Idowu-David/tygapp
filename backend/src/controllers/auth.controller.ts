@@ -62,6 +62,18 @@ export const register = async (req: Request, res: Response) => {
       });
     }
 
+    // Same rule as password reset; the signup form checks it too, but the
+    // API must not rely on that.
+    if (typeof password !== "string" || password.length < MIN_PASSWORD) {
+      return res.status(400).json({
+        status: "error",
+        error: {
+          code: "VALIDATION_ERROR",
+          message: `Password must be at least ${MIN_PASSWORD} characters`,
+        },
+      });
+    }
+
     const existingUser = await checkUserExists(email);
 
     if (existingUser) {

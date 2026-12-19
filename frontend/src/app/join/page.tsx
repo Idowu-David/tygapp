@@ -7,6 +7,9 @@ import { apiRequest, ApiError } from "@/lib/apiClient";
 import { useUser } from "@/context/UserContext";
 
 type Step = "profile" | "promise";
+
+// Matches the server's rule for new passwords.
+const MIN_PASSWORD = 8;
 type AgeGroup = "U18" | "18+";
 
 export default function JoinPage() {
@@ -33,14 +36,25 @@ export default function JoinPage() {
 
   const isUnder18 = ageGroup === "U18";
 
-  const profileValid =
-    firstName.trim() &&
-    lastName.trim() &&
-    email.trim() &&
-    password.length >= 8 &&
-    joinCode.trim() &&
-    (!isUnder18 ||
-      (guardianName.trim() && guardianContact.trim() && guardianConfirmed));
+  const passwordShort = Math.max(0, MIN_PASSWORD - password.length);
+
+  // What still blocks Continue, in form order, so the disabled button is
+  // never a mystery.
+  const missing = [
+    !firstName.trim() && "first name",
+    !lastName.trim() && "last name",
+    !email.trim() && "email",
+    passwordShort > 0 &&
+      (password.length === 0
+        ? "password"
+        : `password (${passwordShort} more character${passwordShort === 1 ? "" : "s"})`),
+    !joinCode.trim() && "club code",
+    isUnder18 && !guardianName.trim() && "guardian's name",
+    isUnder18 && !guardianContact.trim() && "guardian's contact",
+    isUnder18 && !guardianConfirmed && "guardian confirmation",
+  ].filter(Boolean) as string[];
+
+  const profileValid = missing.length === 0;
 
   function goToPromise(e: React.FormEvent) {
     e.preventDefault();
@@ -172,8 +186,31 @@ export default function JoinPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
-                className={inputClass}
+                aria-describedby="password-hint"
+                aria-invalid={password.length > 0 && passwordShort > 0}
+                className={`${inputClass} ${
+                  password.length > 0 && passwordShort > 0
+                    ? "border-amber-400 dark:border-amber-500"
+                    : ""
+                }`}
               />
+              <p
+                id="password-hint"
+                aria-live="polite"
+                className={`mt-1 text-xs ${
+                  password.length === 0
+                    ? "text-slate-500 dark:text-slate-400"
+                    : passwordShort > 0
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-emerald-700 dark:text-emerald-400"
+                }`}
+              >
+                {password.length === 0
+                  ? `Must be at least ${MIN_PASSWORD} characters.`
+                  : passwordShort > 0
+                    ? `${passwordShort} more character${passwordShort === 1 ? "" : "s"} needed (${password.length}/${MIN_PASSWORD})`
+                    : "✓ Password is long enough"}
+              </p>
             </Field>
 
             <Field label="Club code">
@@ -229,6 +266,15 @@ export default function JoinPage() {
                   My parent or guardian knows I'm joining and agrees.
                 </label>
               </div>
+            )}
+
+            {!profileValid && (
+              <p
+                aria-live="polite"
+                className="text-xs text-slate-500 dark:text-slate-400 text-center"
+              >
+                To continue, fill in: {missing.join(", ")}
+              </p>
             )}
 
             <button
