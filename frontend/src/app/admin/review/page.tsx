@@ -103,7 +103,7 @@ export default function AdminReviewPage() {
 
   if (userLoading || !user || !isLeader) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+      <div className="min-h-dvh flex items-center justify-center bg-slate-50 dark:bg-slate-950">
         <p className="text-sm text-slate-400">Loading…</p>
       </div>
     );
@@ -112,7 +112,7 @@ export default function AdminReviewPage() {
   const open = (items ?? []).filter((s) => !done.includes(s._id));
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors pb-24">
+    <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 transition-colors pb-24">
       <div className="max-w-sm mx-auto px-4 pt-10">
         <Link
           href="/admin"

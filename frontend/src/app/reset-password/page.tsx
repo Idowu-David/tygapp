@@ -37,7 +37,7 @@ function Shell({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 transition-colors">
+    <div className="min-h-dvh flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 transition-colors">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-900 dark:bg-indigo-700 flex items-center justify-center text-3xl">

@@ -282,14 +282,14 @@ export default function ChatPage() {
 
   if (userLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+      <div className="min-h-dvh flex items-center justify-center bg-slate-50 dark:bg-slate-950">
         <p className="text-sm text-slate-400">Loading…</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors pb-40 flex flex-col">
+    <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 transition-colors pb-40 flex flex-col">
       <div className="max-w-sm w-full mx-auto px-4 pt-10 flex-1 flex flex-col min-h-0">
         <h1 className="font-heading text-2xl font-extrabold text-indigo-950 dark:text-white">
           Chat

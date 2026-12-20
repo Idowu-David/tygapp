@@ -231,7 +231,7 @@ export default function ReviewPage() {
 
   if (userLoading || !user || schedule === undefined) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+      <div className="min-h-dvh flex items-center justify-center bg-slate-50 dark:bg-slate-950">
         <p className="text-sm text-slate-400">Loading…</p>
       </div>
     );
@@ -246,7 +246,7 @@ export default function ReviewPage() {
 
   return (
     <div
-      className={`min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors ${
+      className={`min-h-dvh bg-slate-50 dark:bg-slate-950 transition-colors ${
         schedule && !submission ? "pb-40" : "pb-24"
       }`}
     >

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export default function WelcomePage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-10 transition-colors">
+    <div className="min-h-dvh flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-10 transition-colors">
       <div className="w-full max-w-sm text-center">
         <div className="w-20 h-20 mx-auto mb-6 rounded-3xl bg-indigo-900 dark:bg-indigo-800 flex items-center justify-center text-4xl">
           📖
