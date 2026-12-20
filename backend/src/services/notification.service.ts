@@ -3,6 +3,7 @@ import { Notification, NotificationType } from "../models/Notification";
 import { Club } from "../models/Club";
 import User from "../models/User";
 import { getLeaderboard } from "./leaderboard.service";
+import { emitToUsers } from "../realtime/socket";
 
 type Id = Types.ObjectId | string;
 
@@ -20,9 +21,20 @@ export async function notify(
 ) {
   if (userIds.length === 0) return;
   try {
-    await Notification.insertMany(
+    const docs = await Notification.insertMany(
       userIds.map((userId) => ({ clubId, userId, type, message, link })),
     );
+    // Push each person their own copy so the bell updates instantly.
+    for (const n of docs) {
+      emitToUsers([String(n.userId)], "notification:new", {
+        id: String(n._id),
+        type: n.type,
+        message: n.message,
+        link: n.link ?? null,
+        read: false,
+        createdAt: n.createdAt.toISOString(),
+      });
+    }
   } catch (err) {
     console.error(`Could not save notifications (${type}): ${err}`);
   }

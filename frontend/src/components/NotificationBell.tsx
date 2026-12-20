@@ -4,13 +4,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/apiClient";
+import { getSocket, useLiveRefresh } from "@/lib/socket";
 
 // The bell in the top corner of every signed-in page.
 //   GET  /notifications       -> { unread, items } (newest 30)
 //   POST /notifications/read  -> mark all read (when the panel opens)
-// Checks every 30 seconds and whenever the tab regains focus, so new
-// notifications (team changes, #1 on the board, stars...) show up on their
-// own without a refresh.
+// New notifications arrive instantly over the socket ("notification:new").
+// After a reconnect, on tab focus, and every few minutes as a safety net,
+// the whole list is reloaded so nothing missed while offline is lost.
 
 type Item = {
   id: string;
@@ -23,7 +24,7 @@ type Item = {
 
 type Feed = { unread: number; items: Item[] };
 
-const POLL_MS = 30_000;
+const POLL_MS = 5 * 60_000;
 
 function ago(iso: string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -58,6 +59,34 @@ export function NotificationBell() {
       window.removeEventListener("focus", load);
     };
   }, [load]);
+
+  // Instant delivery. If the panel is open the person is looking at it, so
+  // the new item counts as read straight away.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+  useEffect(() => {
+    const socket = getSocket();
+    const onNew = (item: Item) => {
+      const seen = openRef.current;
+      setFeed((prev) => {
+        const items = prev?.items ?? [];
+        if (items.some((i) => i.id === item.id)) return prev;
+        return {
+          unread: (prev?.unread ?? 0) + (seen ? 0 : 1),
+          items: [item, ...items].slice(0, 30),
+        };
+      });
+      if (seen) apiRequest("/notifications/read", { method: "POST" }).catch(() => {});
+    };
+    socket.on("notification:new", onNew);
+    return () => {
+      socket.off("notification:new", onNew);
+    };
+  }, []);
+  // Reconnected after being offline: reload in case something was missed.
+  useLiveRefresh([], load);
 
   // Close when tapping outside the panel.
   useEffect(() => {

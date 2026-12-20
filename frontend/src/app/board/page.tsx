@@ -12,10 +12,13 @@ import {
   LeaderboardRow,
   Period,
 } from "@/lib/leaderboard";
+import { useLiveRefresh } from "@/lib/socket";
 
 // Data: GET /leaderboard?period=week|all — every active member of your club,
 // ranked by points (ties: whoever got there first, then alphabetical).
-// Live updates can come later via a leaderboard:update socket event.
+// Live: the server announces "leaderboard:changed" whenever anyone in the
+// club gains or loses points; the open tab refetches, the other is dropped
+// so it reloads fresh when opened.
 
 const COLORS = [
   "#2E7DD7",
@@ -66,6 +69,19 @@ export default function BoardPage() {
       cancelled = true;
     };
   }, [user, period, board]);
+
+  useLiveRefresh(
+    ["leaderboard:changed"],
+    () => {
+      fetchLeaderboard(period)
+        .then((data) => {
+          setError(null);
+          setBoards({ [period]: data });
+        })
+        .catch(() => {}); // keep showing what we have
+    },
+    !!user,
+  );
 
   if (userLoading || !user) {
     return (

@@ -7,6 +7,7 @@ import { AppNav } from "@/components/AppNav";
 import type { CurrentUser } from "@/context/UserContext";
 import { apiRequest, ApiError } from "@/lib/apiClient";
 import { fetchLeaderboard, type LeaderboardRow } from "@/lib/leaderboard";
+import { useLiveRefresh } from "@/lib/socket";
 
 // Home for admins. Admins run the club rather than read in it (no reviews,
 // no check-ins, not ranked), so instead of the reading card this shows how
@@ -102,6 +103,9 @@ export function AdminHome({ user }: { user: CurrentUser }) {
   const [board, setBoard] = useState<Loadable<LeaderboardRow[]>>({ state: "loading" });
   const [copied, setCopied] = useState(false);
 
+  const [boardTick, setBoardTick] = useState(0);
+  useLiveRefresh(["leaderboard:changed"], () => setBoardTick((t) => t + 1));
+
   useEffect(() => {
     let cancelled = false;
     fetchLeaderboard("week")
@@ -110,7 +114,7 @@ export function AdminHome({ user }: { user: CurrentUser }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [boardTick]);
 
   async function copyCode(code: string) {
     try {

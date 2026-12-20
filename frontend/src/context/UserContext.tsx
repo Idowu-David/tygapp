@@ -10,7 +10,7 @@ import {
   ReactNode,
 } from "react";
 import { apiRequest, ApiError } from "@/lib/apiClient";
-import { closeSocket } from "@/lib/socket";
+import { closeSocket, useLiveRefresh } from "@/lib/socket";
 
 // Matches what /auth/register, /auth/login, and /auth/me all return now.
 // Add fields here as your backend starts returning more (clubId, teamId,
@@ -73,6 +73,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
         console.warn("Could not load stats:", err.message);
     }
   }, []);
+
+  // The server says this user's points changed (a review was scored, a
+  // leader starred or removed a takeaway): update the numbers everywhere.
+  useLiveRefresh(["stats:changed"], refreshStats, !!user);
 
   // Login and register call setUser with only the user (their responses
   // don't include stats), so fetch the stats at that moment.

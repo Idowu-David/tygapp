@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/apiClient";
+import { useLiveRefresh } from "@/lib/socket";
 
 export type Period = "week" | "all";
 
@@ -30,6 +31,9 @@ export function fetchLeaderboard(period: Period) {
 // Pass a changing `refreshKey` (e.g. total points) to refetch.
 export function useMyRank(enabled: boolean, refreshKey?: unknown) {
   const [rank, setRank] = useState<number | null>(null);
+  // Anyone in the club earning points can move your rank.
+  const [tick, setTick] = useState(0);
+  useLiveRefresh(["leaderboard:changed"], () => setTick((t) => t + 1), enabled);
 
   useEffect(() => {
     if (!enabled) return;
@@ -44,7 +48,7 @@ export function useMyRank(enabled: boolean, refreshKey?: unknown) {
     return () => {
       cancelled = true;
     };
-  }, [enabled, refreshKey]);
+  }, [enabled, refreshKey, tick]);
 
   return rank;
 }

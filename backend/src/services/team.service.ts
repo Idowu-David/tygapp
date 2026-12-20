@@ -4,6 +4,7 @@ import User from "../models/User";
 import UserStat from "../models/UserStat";
 import { AppError } from "../utils/AppError";
 import { notify } from "./notification.service";
+import { emitToClub } from "../realtime/socket";
 
 type Id = Types.ObjectId | string;
 
@@ -221,6 +222,9 @@ export async function setMemberTeam(
     );
   }
 
+  // Team cards (members, team points) refresh on every open profile.
+  emitToClub(String(clubId), "teams:changed");
+
   return { teamId: nextId, changed: true };
 }
 
@@ -244,6 +248,7 @@ export async function updateTeam(
       { returnDocument: "after" },
     ).lean();
     if (!team) throw new AppError("NOT_FOUND", "Team not found.", 404);
+    emitToClub(String(clubId), "teams:changed");
     return { id: String(team._id), name: team.name, color: team.teamColor };
   } catch (err: any) {
     if (err?.code === 11000) {

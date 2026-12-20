@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
 import { useUser } from "@/context/UserContext";
 import { apiRequest, ApiError } from "@/lib/apiClient";
-import { closeSocket, getSocket } from "@/lib/socket";
+import { getSocket } from "@/lib/socket";
 
 // Data:
 //   GET    /chat/rooms                          -> Club chat + this week's room
@@ -138,7 +138,7 @@ export default function ChatPage() {
       .catch((err) => setLoadError(errorText(err, "Could not load messages.")));
   }, []);
 
-  // Socket lifecycle: one connection while this page is open.
+  // Chat events on the app-wide connection, while this page is open.
   useEffect(() => {
     if (!user) return;
     const socket = getSocket();
@@ -186,7 +186,9 @@ export default function ChatPage() {
       socket.off("connect_error", onDisconnect);
       socket.off("chat:message", onMessage);
       socket.off("chat:deleted", onDeleted);
-      closeSocket(); // don't hold a connection open on other pages
+      // Leave the chat room but keep the connection: other pages use it
+      // for notifications and live leaderboard updates.
+      socket.emit("room:leave");
     };
   }, [user, joinAndSync]);
 

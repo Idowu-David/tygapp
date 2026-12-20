@@ -19,6 +19,10 @@ let io: Server | null = null;
 
 const chatChannel = (clubId: string, roomId: string) =>
   `chat:${clubId}:${roomId}`;
+// Every connection also joins its user's own channel (notifications, their
+// points) and its club's channel (leaderboard and team changes).
+const userChannel = (userId: string) => `user:${userId}`;
+const clubChannel = (clubId: string) => `club:${clubId}`;
 
 function readCookie(header: string | undefined, name: string) {
   if (!header) return undefined;
@@ -67,6 +71,8 @@ export function initRealtime(httpServer: HttpServer) {
   io.on("connection", (socket) => {
     const user = socket.data.user as IToken;
     const clubId = String(user.clubId);
+    socket.join(userChannel(String(user.id)));
+    socket.join(clubChannel(clubId));
 
     // Join a chat room. resolveRoom only accepts rooms in the user's own
     // club, so a client can't listen in on another club by guessing ids.
@@ -80,6 +86,12 @@ export function initRealtime(httpServer: HttpServer) {
       } catch {
         if (typeof ack === "function") ack({ ok: false, error: "NOT_FOUND" });
       }
+    });
+
+    // Leaving the chat page: stop receiving chat messages, but keep the
+    // connection for notifications and live leaderboard updates.
+    socket.on("room:leave", () => {
+      for (const r of socket.rooms) if (r.startsWith("chat:")) socket.leave(r);
     });
   });
 
@@ -106,4 +118,15 @@ export async function disconnectUser(userId: string) {
   for (const s of sockets) {
     if ((s.data.user as IToken | undefined)?.id === userId) s.disconnect(true);
   }
+}
+
+// Live updates outside chat. Payloads are small: clients refetch what they
+// show, so they never trust stale or partial data pushed at them.
+export function emitToUsers(userIds: string[], event: string, payload?: unknown) {
+  if (!io || userIds.length === 0) return;
+  io.to(userIds.map(userChannel)).emit(event, payload ?? {});
+}
+
+export function emitToClub(clubId: string, event: string, payload?: unknown) {
+  io?.to(clubChannel(clubId)).emit(event, payload ?? {});
 }

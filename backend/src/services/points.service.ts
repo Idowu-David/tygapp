@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import { PointsLog, PointCode } from "../models/PointsLog";
 import UserStat from "../models/UserStat";
 import { checkTopReader } from "./notification.service";
+import { emitToClub, emitToUsers } from "../realtime/socket";
 
 // Points per event, from the spec's points table (section 5.2). The club
 // model has a pointsConfig, but its keys (checkin, reflection, quiz...)
@@ -75,7 +76,12 @@ export async function awardPoints(input: AwardInput): Promise<number> {
 
   // Not awaited: the award has happened; announcing a new #1 is a side
   // effect and shouldn't slow down (or fail) the request that earned it.
-  if (input.points !== 0) void checkTopReader(input.clubId);
+  if (input.points !== 0) {
+    void checkTopReader(input.clubId);
+    // Live updates: the earner's own points/streak, and everyone's board.
+    emitToUsers([String(input.userId)], "stats:changed");
+    emitToClub(String(input.clubId), "leaderboard:changed");
+  }
 
   return input.points;
 }

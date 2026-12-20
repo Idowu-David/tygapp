@@ -8,8 +8,34 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbf8f3;
+  --foreground: #1c1917;
+}
+
+/* Light theme: warm "paper" neutrals instead of Tailwind's blue-grey slate.
+   Every page is written with slate-* classes, so redefining the scale here
+   restyles light mode everywhere at once. Scoped to :not(.dark), so the
+   dark theme (which uses the same class names) is untouched. */
+:root:not(.dark) {
+  --color-slate-50: #fbf8f3; /* page background: cream */
+  --color-slate-100: #f4efe7; /* chips, quiet buttons, empty states */
+  --color-slate-200: #e9e2d7; /* borders, dividers */
+  --color-slate-300: #d9d0c3;
+  --color-slate-400: #a8a29e; /* faint text, inactive icons */
+  --color-slate-500: #78716c; /* secondary text */
+  --color-slate-600: #57534e;
+  --color-slate-700: #44403c;
+  --color-slate-800: #292524;
+  --color-slate-900: #1c1917; /* body text */
+}
+
+/* White cards sit on the cream page with a soft shadow instead of relying
+   on a faint border alone. */
+:root:not(.dark) .bg-white.rounded-2xl,
+:root:not(.dark) .bg-white.rounded-xl {
+  box-shadow:
+    0 1px 2px rgb(68 64 60 / 0.05),
+    0 6px 16px -6px rgb(68 64 60 / 0.1);
 }
 
 @theme inline {
@@ -17,11 +43,11 @@
   --color-foreground: var(--foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Follows the app's theme toggle (the .dark class), not just the OS
+   setting, and matches the dark pages' own slate-950 background. */
+.dark {
+  --background: #020617;
+  --foreground: #ededed;
 }
 
 body {

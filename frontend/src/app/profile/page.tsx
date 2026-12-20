@@ -8,6 +8,7 @@ import { AppNav } from "@/components/AppNav";
 import { useUser } from "@/context/UserContext";
 import { useMyRank } from "@/lib/leaderboard";
 import { apiRequest } from "@/lib/apiClient";
+import { useLiveRefresh } from "@/lib/socket";
 
 // Real: user and stats both come from GET /auth/me via useUser().
 // Team: GET /teams/mine (an admin puts members in teams; null until then).
@@ -57,6 +58,14 @@ export default function ProfilePage() {
   const [team, setTeam] = useState<MyTeam | null | undefined>(undefined);
   const isAdmin = user?.role === "admin";
 
+  // Team membership and team points change live.
+  const [teamTick, setTeamTick] = useState(0);
+  useLiveRefresh(
+    ["teams:changed", "leaderboard:changed"],
+    () => setTeamTick((t) => t + 1),
+    !!user && !isAdmin,
+  );
+
   useEffect(() => {
     if (!user || isAdmin) return;
     let cancelled = false;
@@ -66,7 +75,7 @@ export default function ProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [user, isAdmin]);
+  }, [user, isAdmin, teamTick]);
 
   // Redirects belong in an effect, not in render — calling router.replace()
   // directly in the render body triggers React's "Cannot update a component
