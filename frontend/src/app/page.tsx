@@ -1,13 +1,32 @@
 // src/app/page.tsx
+import Image from "next/image";
 import Link from "next/link";
 
 export default function WelcomePage() {
   return (
     <div className="min-h-dvh flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-10 transition-colors">
       <div className="w-full max-w-sm text-center">
-        <div className="w-20 h-20 mx-auto mb-6 rounded-3xl bg-indigo-900 dark:bg-indigo-800 flex items-center justify-center text-4xl">
-          📖
+        {/* Light mode: the cream logo would blend into the cream page, so the
+            cut-out mark sits on a warm peach tile instead. Dark mode keeps
+            the original cream tile, which stands out on black. */}
+        <div className="dark:hidden w-24 h-24 mx-auto mb-6 rounded-3xl bg-linear-to-br from-[#fde4d6] to-[#f4b393] ring-1 ring-[#dc7242]/25 shadow-lg shadow-[#dc4922]/20">
+          <Image
+            src="/logo-mark.png"
+            alt="TYG logo"
+            width={96}
+            height={96}
+            priority
+            className="w-24 h-24"
+          />
         </div>
+        <Image
+          src="/logo.png"
+          alt="TYG logo"
+          width={96}
+          height={96}
+          priority
+          className="hidden dark:block w-24 h-24 mx-auto mb-6 rounded-3xl shadow-lg"
+        />
 
         <h1 className="font-heading text-3xl font-extrabold text-indigo-950 dark:text-white">
           Youth Reading Club
