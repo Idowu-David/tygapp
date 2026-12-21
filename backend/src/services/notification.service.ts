@@ -4,6 +4,7 @@ import { Club } from "../models/Club";
 import User from "../models/User";
 import { getLeaderboard } from "./leaderboard.service";
 import { emitToUsers } from "../realtime/socket";
+import { sendPush, shouldPush } from "./push.service";
 
 type Id = Types.ObjectId | string;
 
@@ -37,6 +38,14 @@ export async function notify(
     }
   } catch (err) {
     console.error(`Could not save notifications (${type}): ${err}`);
+    return;
+  }
+  // And to their phones, for the kinds worth a buzz. Not awaited: the
+  // request that caused this shouldn't wait on Google or Apple.
+  if (shouldPush(type)) {
+    sendPush(userIds, type, message, link).catch((err) =>
+      console.error(`Push send failed (${type}): ${err}`),
+    );
   }
 }
 

@@ -7,7 +7,8 @@ export type NotificationType =
   | "TOP_READER" // you're #1 on the all-time leaderboard
   | "TAKEAWAY_STARRED" // a leader starred one of your takeaways
   | "TAKEAWAY_REMOVED" // a leader removed one of your takeaways
-  | "WEEK_PUBLISHED"; // a new reading week is live
+  | "WEEK_PUBLISHED" // a new reading week is live
+  | "DEADLINE_REMINDER"; // your review for this week is due soon
 
 export const NOTIFICATION_TYPES: NotificationType[] = [
   "TEAM_JOINED",
@@ -17,6 +18,7 @@ export const NOTIFICATION_TYPES: NotificationType[] = [
   "TAKEAWAY_STARRED",
   "TAKEAWAY_REMOVED",
   "WEEK_PUBLISHED",
+  "DEADLINE_REMINDER",
 ];
 
 export interface INotification {

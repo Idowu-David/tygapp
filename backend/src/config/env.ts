@@ -28,6 +28,17 @@ const envSchema = z.object({
   SMTP_PASS: optional(z.string()),
   // Display name + address on outgoing mail; defaults to SMTP_USER.
   MAIL_FROM: optional(z.string()),
+  // Phone/desktop push notifications (Web Push). Generate a pair once with
+  //   npx web-push generate-vapid-keys
+  // and give the PUBLIC key to the frontend as NEXT_PUBLIC_VAPID_PUBLIC_KEY.
+  // Missing keys = push is off; the in-app bell still works.
+  VAPID_PUBLIC_KEY: optional(z.string()),
+  VAPID_PRIVATE_KEY: optional(z.string()),
+  // Who push services can contact about this sender: "mailto:you@x.com".
+  VAPID_SUBJECT: optional(z.string()),
+  // Shared secret the daily scheduler sends to POST /api/cron/reminders.
+  // Missing = that endpoint refuses every call.
+  CRON_SECRET: optional(z.string()),
 });
 
 const parsed = envSchema.safeParse(process.env);

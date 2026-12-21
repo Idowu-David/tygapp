@@ -11,6 +11,7 @@ import {
 } from "react";
 import { apiRequest, ApiError } from "@/lib/apiClient";
 import { closeSocket, useLiveRefresh } from "@/lib/socket";
+import { disablePush, setAppBadge } from "@/lib/push";
 
 // Matches what /auth/register, /auth/login, and /auth/me all return now.
 // Add fields here as your backend starts returning more (clubId, teamId,
@@ -90,6 +91,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
   );
 
   async function logout() {
+    // Before the session ends (the server needs it to forget this device):
+    // the next person to sign in here mustn't get this member's pushes.
+    await disablePush().catch(() => {});
+    setAppBadge(0);
     try {
       await apiRequest("/auth/logout", { method: "POST" });
     } catch (err) {

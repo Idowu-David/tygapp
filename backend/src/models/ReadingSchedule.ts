@@ -13,6 +13,7 @@ export interface IReadingSchedule {
   startDay: Date;
   deadline: Date;
   closedAt?: Date;
+  reminderSentAt?: Date; // the "review due soon" push went out
   createdBy: Types.ObjectId; // the leader who created/published it
   createdAt: Date;
   updatedAt: Date;
@@ -45,6 +46,7 @@ const readingScheduleSchema = new Schema<IReadingSchedule>(
     startDay: { type: Date, required: true },
     deadline: { type: Date, required: true },
     closedAt: Date,
+    reminderSentAt: Date,
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true },

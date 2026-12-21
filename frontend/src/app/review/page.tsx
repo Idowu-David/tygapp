@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
+import { EnablePushPrompt } from "@/components/PushSettings";
 import { useUser } from "@/context/UserContext";
 import { apiRequest, ApiError } from "@/lib/apiClient";
 
@@ -494,6 +495,8 @@ function SubmittedView({
           </p>
         )}
       </div>
+
+      <EnablePushPrompt />
 
       <Card>
         <h2 className="font-heading font-bold text-indigo-950 dark:text-white mb-3">

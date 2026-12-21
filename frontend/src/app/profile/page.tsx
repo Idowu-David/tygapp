@@ -9,6 +9,7 @@ import { useUser } from "@/context/UserContext";
 import { useMyRank } from "@/lib/leaderboard";
 import { apiRequest } from "@/lib/apiClient";
 import { useLiveRefresh } from "@/lib/socket";
+import { NotificationSettings } from "@/components/PushSettings";
 
 // Real: user and stats both come from GET /auth/me via useUser().
 // Team: GET /teams/mine (an admin puts members in teams; null until then).
@@ -162,6 +163,8 @@ export default function ProfilePage() {
             ))}
           </div>
         </div>
+
+        <NotificationSettings />
 
         {/* account actions */}
         <div className="mt-4 space-y-2">

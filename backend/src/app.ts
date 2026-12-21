@@ -14,6 +14,7 @@ import chatRoutes from "./routes/chat.route";
 import memberRoutes from "./routes/member.route";
 import teamRoutes from "./routes/team.route";
 import notificationRoutes from "./routes/notification.route";
+import cronRoutes from "./routes/cron.route";
 import { env } from "./config/env";
 
 const app: Application = express();
@@ -50,5 +51,6 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/members", memberRoutes);
 app.use("/api/teams", teamRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/cron", cronRoutes);
 
 export default app;
