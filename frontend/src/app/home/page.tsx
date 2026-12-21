@@ -224,7 +224,11 @@ function MemberHome() {
           {schedule === undefined
             ? "Loading this week…"
             : schedule
-              ? label
+              ? // Week titles usually already name the chapters (the
+                // new-week form suggests "Week 1: Chapter 1"), so only
+                // add the label when it isn't there.
+                label &&
+                !schedule.title.toLowerCase().includes(label.toLowerCase())
                 ? `${schedule.title}: ${label}`
                 : schedule.title
               : "No reading this week yet"}
