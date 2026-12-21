@@ -94,6 +94,10 @@ export default function BoardPage() {
   const rows = board?.rows ?? [];
   const [first, second, third] = rows;
   const anyPoints = rows.some((r) => r.points > 0);
+  // The top three get their own cards once they all have points; the list
+  // below then starts at 4th.
+  const showPodium = !!(first && second && third && third.points > 0);
+  const listRows = showPodium ? rows.slice(3) : rows;
 
   return (
     <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 transition-colors pb-24">
@@ -144,18 +148,18 @@ export default function BoardPage() {
         )}
 
         {/* podium: only once the top three actually have points */}
-        {first && second && third && third.points > 0 && (
-          <div className="flex items-end justify-center gap-2 mt-6">
-            <PodiumSpot row={second} place={2} height="h-16" />
-            <PodiumSpot row={first} place={1} height="h-24" gold />
-            <PodiumSpot row={third} place={3} height="h-12" />
+        {showPodium && (
+          <div className="grid grid-cols-3 items-end gap-3 mt-6">
+            <PodiumBlock row={second} place={2} />
+            <PodiumBlock row={first} place={1} />
+            <PodiumBlock row={third} place={3} />
           </div>
         )}
 
         {/* full ranked list */}
-        {board && (
-          <ul className="mt-6 space-y-2">
-            {rows.map((row) => (
+        {board && listRows.length > 0 && (
+          <ul className={`${showPodium ? "mt-3" : "mt-6"} space-y-2`}>
+            {listRows.map((row) => (
               <li
                 key={row.userId}
                 className={`flex items-center gap-3 rounded-xl border px-3 py-2.5
@@ -165,7 +169,7 @@ export default function BoardPage() {
                       : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
                   }`}
               >
-                <span className="w-5 text-center text-sm font-bold text-slate-400">
+                <span className="w-8 h-8 rounded-full flex items-center justify-center flex-none font-heading font-extrabold text-sm bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
                   {row.rank}
                 </span>
                 <span
@@ -178,8 +182,9 @@ export default function BoardPage() {
                   {row.displayName}
                   {row.isMe ? " (you)" : ""}
                 </span>
-                <span className="ml-auto font-heading font-bold text-sm text-slate-900 dark:text-white flex-none">
-                  {row.points} pts
+                <span className="ml-auto font-heading font-extrabold text-base text-amber-700 dark:text-amber-300 flex-none">
+                  {row.points}
+                  <span className="text-[11px] font-bold ml-0.5">pts</span>
                 </span>
               </li>
             ))}
@@ -192,35 +197,41 @@ export default function BoardPage() {
   );
 }
 
-function PodiumSpot({
-  row,
-  place,
-  height,
-  gold,
-}: {
-  row: LeaderboardRow;
-  place: number;
-  height: string;
-  gold?: boolean;
-}) {
+// Podium block heights: first is tallest and sits in the middle.
+const PODIUM_HEIGHT: Record<number, string> = {
+  1: "h-32",
+  2: "h-24",
+  3: "h-20",
+};
+
+// One step of the podium: avatar, name and points above a separate block
+// with the place number. First place is the tall accent block.
+function PodiumBlock({ row, place }: { row: LeaderboardRow; place: number }) {
+  const top = place === 1;
   return (
-    <div className="flex-1 text-center">
+    <div className="flex flex-col items-center text-center min-w-0">
       <span
-        className="w-10 h-10 mx-auto rounded-full flex items-center justify-center text-white font-bold text-sm mb-1"
+        className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-base"
         style={{ backgroundColor: colorFor(row.displayName) }}
       >
         {row.displayName[0]}
       </span>
-      <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+      <p className="mt-1.5 w-full text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
         {row.displayName.split(" ")[0]}
         {row.isMe ? " (you)" : ""}
       </p>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+      <p className="text-xs font-bold text-amber-700 dark:text-amber-300">
         {row.points} pts
       </p>
       <div
-        className={`mt-1 rounded-t-xl flex items-start justify-center pt-2 font-heading font-extrabold ${height}
-          ${gold ? "bg-amber-400 text-white glow-box-accent" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"}`}
+        className={`mt-2 w-full rounded-t-2xl flex items-start justify-center pt-3 font-heading font-extrabold
+          ${PODIUM_HEIGHT[place]}
+          ${
+            top
+              ? "bg-amber-400 text-white text-3xl glow-box-accent"
+              : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-100 text-2xl"
+          }
+          ${row.isMe && !top ? "ring-2 ring-amber-400" : ""}`}
       >
         {place}
       </div>
