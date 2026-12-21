@@ -398,7 +398,7 @@ export default function ChatPage() {
                         m.deleted
                           ? "italic text-slate-400 bg-slate-100 dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700"
                           : mine
-                            ? "bg-amber-400 text-amber-950 rounded-br-sm"
+                            ? "bg-amber-400 text-white rounded-br-sm"
                             : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-sm"
                       }`}
                   >
@@ -482,7 +482,7 @@ export default function ChatPage() {
               onClick={handleSend}
               disabled={!draft.trim() || sending || !roomId}
               aria-label="Send message"
-              className="font-heading rounded-full bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold w-11 h-11 flex items-center justify-center text-lg disabled:opacity-40 flex-none"
+              className="font-heading rounded-full bg-amber-400 dark:bg-amber-500 text-white font-bold w-11 h-11 flex items-center justify-center text-lg disabled:opacity-40 flex-none"
             >
               ➤
             </button>

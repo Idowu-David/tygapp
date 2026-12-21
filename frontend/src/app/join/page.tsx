@@ -280,7 +280,7 @@ export default function JoinPage() {
             <button
               type="submit"
               disabled={!profileValid}
-              className="font-heading w-full rounded-xl bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold py-3 text-sm disabled:opacity-40"
+              className="font-heading w-full rounded-xl bg-amber-400 dark:bg-amber-500 text-white font-bold py-3 text-sm disabled:opacity-40"
             >
               Continue
             </button>
@@ -338,7 +338,7 @@ export default function JoinPage() {
               type="button"
               disabled={!promiseAgreed || loading}
               onClick={handleJoin}
-              className="font-heading w-full rounded-xl bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold py-3 text-sm disabled:opacity-40"
+              className="font-heading w-full rounded-xl bg-amber-400 dark:bg-amber-500 text-white font-bold py-3 text-sm disabled:opacity-40"
             >
               {loading ? "Joining…" : "Start reading"}
             </button>

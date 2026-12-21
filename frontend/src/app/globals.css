@@ -1,41 +1,45 @@
 @import "tailwindcss";
 
+/* Tailwind v4: there is no tailwind.config.ts. Theme tokens live here in
+   @theme, and dark mode is class-based via this custom variant (the v4
+   equivalent of darkMode: "class"). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ========================================================================
+   v2 theme tokens
+   ------------------------------------------------------------------------
+   Semantic tokens (usable directly: bg-primary, text-accent, ...):
+     primary        #7153B9  deep purple   headers, active states, glow
+     primary-light  #CEAADF  lavender      badges, soft backgrounds
+     primary-pale   #EBDBE9  pale lilac    dividers, text on dark
+     background     #FDF7EC  warm cream    light page (near-black in dark)
+     accent         #DC4922  terracotta    CTAs, streaks, highlights
+     accent-warm    #DC7242  auburn        icons, warm highlights
+
+   The existing pages are written with Tailwind's indigo / amber / emerald /
+   slate classes. Rather than rewrite every page, those scales are
+   re-pointed at the tokens below, per mode:
+     indigo  -> primary     amber -> accent     emerald -> primary ("done")
+     slate   -> neutrals (warm cream + lilac in light, purple-black in dark)
+
+   Contrast (WCAG AA): where a palette colour fails as text, the scale uses
+   an adjusted shade and says so. Mid-brightness terracotta and auburn are
+   darkened on cream and brightened on near-black.
+   ======================================================================== */
 @theme {
   --font-heading: var(--font-heading);
   --font-body: var(--font-body);
-}
 
-:root {
-  --background: #fbf8f3;
-  --foreground: #1c1917;
-}
+  --color-primary: #7153b9;
+  --color-primary-light: #ceaadf;
+  --color-primary-pale: #ebdbe9;
+  --color-accent: #dc4922;
+  --color-accent-warm: #dc7242;
 
-/* Light theme: warm "paper" neutrals instead of Tailwind's blue-grey slate.
-   Every page is written with slate-* classes, so redefining the scale here
-   restyles light mode everywhere at once. Scoped to :not(.dark), so the
-   dark theme (which uses the same class names) is untouched. */
-:root:not(.dark) {
-  --color-slate-50: #fbf8f3; /* page background: cream */
-  --color-slate-100: #f4efe7; /* chips, quiet buttons, empty states */
-  --color-slate-200: #e9e2d7; /* borders, dividers */
-  --color-slate-300: #d9d0c3;
-  --color-slate-400: #a8a29e; /* faint text, inactive icons */
-  --color-slate-500: #78716c; /* secondary text */
-  --color-slate-600: #57534e;
-  --color-slate-700: #44403c;
-  --color-slate-800: #292524;
-  --color-slate-900: #1c1917; /* body text */
-}
-
-/* White cards sit on the cream page with a soft shadow instead of relying
-   on a faint border alone. */
-:root:not(.dark) .bg-white.rounded-2xl,
-:root:not(.dark) .bg-white.rounded-xl {
-  box-shadow:
-    0 1px 2px rgb(68 64 60 / 0.05),
-    0 6px 16px -6px rgb(68 64 60 / 0.1);
+  /* AA-safe variants of the mid-brightness accents */
+  --color-accent-strong: #c63f1b; /* fill under white text (5.1:1) */
+  --color-accent-ink: #b73a17; /* text on cream (5.4:1) */
+  --color-accent-bright: #ef6a45; /* text/icons on near-black (6.3:1) */
 }
 
 @theme inline {
@@ -43,11 +47,163 @@
   --color-foreground: var(--foreground);
 }
 
-/* Follows the app's theme toggle (the .dark class), not just the OS
-   setting, and matches the dark pages' own slate-950 background. */
+/* ------------------------------------------------------------------------
+   Light: warm and soft. No glows.
+   ------------------------------------------------------------------------ */
+:root {
+  --background: #fdf7ec;
+  --foreground: #1e1826;
+
+  /* indigo -> primary */
+  --color-indigo-50: #f6f1fa;
+  --color-indigo-100: #efe6f6; /* badge backgrounds */
+  --color-indigo-200: #f3eaf2; /* small text on purple cards: pale lilac,
+                                   lightened from #EBDBE9 for 4.9:1 */
+  --color-indigo-300: var(--color-primary-light);
+  --color-indigo-400: #a88bd6;
+  --color-indigo-500: var(--color-primary); /* focus rings */
+  --color-indigo-600: #6549ae;
+  --color-indigo-700: #5e43a6; /* links (7.0:1 on cream) */
+  --color-indigo-800: #4f378c;
+  --color-indigo-900: #5e43a6; /* logo tile */
+  --color-indigo-950: var(--color-primary); /* headings (5.4:1), hero cards */
+
+  /* amber -> accent */
+  --color-amber-50: #fcefe9; /* "you" row */
+  --color-amber-100: #fadfd4; /* active tab pill */
+  --color-amber-200: #f4c3ae;
+  --color-amber-300: var(--color-accent-warm); /* non-text only on cream */
+  --color-amber-400: var(--color-accent-strong); /* CTA fill */
+  --color-amber-500: var(--color-accent-ink); /* active tab label */
+  --color-amber-600: #a93516;
+  --color-amber-700: #9e3214; /* warning text */
+  --color-amber-800: #7f2810;
+  --color-amber-900: #5e1e0c;
+  --color-amber-950: #3a1208;
+
+  /* emerald -> "done" in primary purple */
+  --color-emerald-50: #f6f1fa;
+  --color-emerald-100: #efe6f6;
+  --color-emerald-300: var(--color-primary-light);
+  --color-emerald-400: #a88bd6;
+  --color-emerald-500: var(--color-primary); /* days read */
+  --color-emerald-600: #5e43a6;
+  --color-emerald-700: #5e43a6;
+  --color-emerald-800: #4f378c;
+}
+
+/* Light neutrals: warm cream page, pale lilac dividers. Scoped so the dark
+   theme (same class names) is untouched. */
+:root:not(.dark) {
+  --color-slate-50: var(--background); /* page: warm cream */
+  --color-slate-100: #f6efef; /* tiles, chips, quiet buttons */
+  --color-slate-200: var(--color-primary-pale); /* borders, dividers */
+  --color-slate-300: #dccadb;
+  --color-slate-400: #9c8fa3; /* faint text */
+  --color-slate-500: #6e6377; /* secondary text (5.3:1) */
+  --color-slate-600: #574d60;
+  --color-slate-700: #443b4d;
+  --color-slate-800: #2e2737;
+  --color-slate-900: #1e1826; /* body text */
+}
+
+/* White cards: a soft, flat lift off the cream. */
+:root:not(.dark) .bg-white.rounded-2xl,
+:root:not(.dark) .bg-white.rounded-xl {
+  box-shadow:
+    0 1px 2px rgb(113 83 185 / 0.05),
+    0 6px 16px -8px rgb(113 83 185 / 0.12);
+}
+
+/* ------------------------------------------------------------------------
+   Dark: a near-black with a hint of purple, NOT a darkened light theme.
+   Cards and text stay clean and flat; colour comes from a few glows.
+   ------------------------------------------------------------------------ */
 .dark {
-  --background: #020617;
-  --foreground: #ededed;
+  --background: #0e0a17;
+  --foreground: var(--color-primary-pale);
+
+  --color-slate-950: #0e0a17; /* page */
+  --color-slate-900: #161021; /* cards (flat) */
+  --color-slate-800: #221a30; /* tiles, borders, quiet buttons */
+  --color-slate-700: #31274a;
+  --color-slate-600: #4a3f60;
+  --color-slate-500: #7f7191; /* faint text */
+  --color-slate-400: #a898b8; /* secondary text (7.0:1) */
+  --color-slate-300: #dccbe3;
+  --color-slate-200: var(--color-primary-pale); /* body text */
+  --color-slate-100: #f6eef5;
+
+  --color-indigo-100: #f3eaf8;
+  --color-indigo-200: var(--color-primary-pale);
+  --color-indigo-300: var(--color-primary-light); /* links */
+  --color-indigo-400: #b595e3;
+  --color-indigo-500: #8e6fd6; /* focus rings */
+  --color-indigo-700: var(--color-primary); /* logo tile, borders */
+  --color-indigo-800: var(--color-primary); /* secondary buttons (5.8:1) */
+  --color-indigo-900: #1a1329; /* hero card base, glow added below */
+  --color-indigo-950: #241a3d; /* purple tints */
+
+  --color-amber-100: #3a1d16;
+  --color-amber-200: #f4b79b;
+  --color-amber-300: var(--color-accent-warm); /* highlight text (6.0:1) */
+  --color-amber-400: #c94320; /* fills under white text (4.8:1) */
+  --color-amber-500: var(--color-accent-bright); /* active tab (6.3:1) */
+  --color-amber-600: #e85a33;
+  --color-amber-700: #f08a66;
+  --color-amber-900: #5e1e0c;
+  --color-amber-950: #3a1208; /* "you" row tint */
+
+  --color-emerald-300: var(--color-primary-light);
+  --color-emerald-400: #b595e3;
+  --color-emerald-500: #8e6fd6; /* days read */
+  --color-emerald-600: #7153b9;
+  --color-emerald-950: #241a3d;
+}
+
+/* ---- Glow: dark mode only, for 2-3 focal points per screen ------------ */
+
+/* Hero cards (reading progress, profile header, review header): no flat
+   block. A soft purple light rises from the top-left corner with a faint
+   terracotta warmth opposite, like the streak screen's backlit card. */
+.dark .dark\:bg-indigo-900 {
+  background-image:
+    radial-gradient(120% 95% at 0% 0%, rgb(113 83 185 / 0.6), transparent 62%),
+    radial-gradient(70% 80% at 100% 100%, rgb(220 73 34 / 0.2), transparent 65%);
+  box-shadow:
+    0 0 0 1px rgb(206 170 223 / 0.1),
+    0 18px 40px -18px rgb(113 83 185 / 0.55);
+}
+
+/* Primary CTA: lit, not flat. AA-safe fill under the white label. */
+.dark .dark\:bg-amber-500 {
+  background-color: #c94320;
+  box-shadow: 0 0 24px rgb(220 73 34 / 0.4);
+}
+
+/* Active nav icon: a small terracotta glow. */
+.dark nav a[aria-current="page"] svg {
+  filter: drop-shadow(0 0 6px rgb(239 106 69 / 0.75));
+}
+
+/* Opt-in glow classes for specific elements. No effect in light mode. */
+.dark .glow-text-primary {
+  text-shadow:
+    0 0 20px rgb(113 83 185 / 0.75),
+    0 0 2px rgb(206 170 223 / 0.6);
+}
+.dark .glow-text-accent {
+  color: var(--color-accent-bright);
+  text-shadow: 0 0 20px rgb(220 73 34 / 0.6);
+}
+.dark .glow-box-accent {
+  box-shadow: 0 0 28px rgb(220 73 34 / 0.45);
+}
+/* A soft blurred halo behind a focal tile or icon, larger than the tile. */
+.dark .glow-halo {
+  box-shadow:
+    0 0 40px 8px rgb(113 83 185 / 0.45),
+    0 0 90px 30px rgb(113 83 185 / 0.18);
 }
 
 body {

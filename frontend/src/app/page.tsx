@@ -19,7 +19,7 @@ export default function WelcomePage() {
         <div className="space-y-3">
           <Link
             href="/join"
-            className="font-heading block w-full rounded-2xl bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold py-3.5 text-sm"
+            className="font-heading block w-full rounded-2xl bg-amber-400 dark:bg-amber-500 text-white font-bold py-3.5 text-sm"
           >
             Join the club
           </Link>

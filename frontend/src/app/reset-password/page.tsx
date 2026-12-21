@@ -59,7 +59,7 @@ function Shell({
 const inputClass =
   "w-full rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none";
 const primaryBtn =
-  "font-heading block text-center w-full rounded-xl bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold py-3 text-sm disabled:opacity-50";
+  "font-heading block text-center w-full rounded-xl bg-amber-400 dark:bg-amber-500 text-white font-bold py-3 text-sm disabled:opacity-50";
 
 function ResetForm() {
   const token = useSearchParams().get("token") ?? "";

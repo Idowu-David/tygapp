@@ -336,7 +336,7 @@ function SubmissionCard({
         <button
           disabled={busy}
           onClick={() => run({ action: "approve" })}
-          className="font-heading w-full mt-4 rounded-xl bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold py-2.5 text-sm disabled:opacity-50"
+          className="font-heading w-full mt-4 rounded-xl bg-amber-400 dark:bg-amber-500 text-white font-bold py-2.5 text-sm disabled:opacity-50"
         >
           Done, mark as reviewed
         </button>

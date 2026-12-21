@@ -445,7 +445,7 @@ function ScoreBar({
         <button
           onClick={onSubmit}
           disabled={validCount < 5 || submitting}
-          className="font-heading w-full mt-2 rounded-xl bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold py-3 text-sm disabled:opacity-40"
+          className="font-heading w-full mt-2 rounded-xl bg-amber-400 dark:bg-amber-500 text-white font-bold py-3 text-sm disabled:opacity-40"
         >
           {submitting ? "Submitting…" : "Submit review"}
         </button>

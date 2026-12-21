@@ -280,7 +280,7 @@ function MemberHome() {
                     cy="48"
                     r="40"
                     fill="none"
-                    stroke="#F2B53A"
+                    stroke="#FFFFFF"
                     strokeWidth="10"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
@@ -288,7 +288,7 @@ function MemberHome() {
                     style={{ transition: "stroke-dashoffset 0.4s" }}
                   />
                 </svg>
-                <span className="font-heading absolute inset-0 flex items-center justify-center text-xl font-extrabold">
+                <span className="font-heading absolute inset-0 flex items-center justify-center text-xl font-extrabold glow-text-primary">
                   {percent}%
                 </span>
               </div>
@@ -367,7 +367,7 @@ function MemberHome() {
 
               <Link
                 href="/review"
-                className="font-heading block text-center w-full mt-4 rounded-xl bg-amber-400 dark:bg-amber-500 text-amber-950 font-bold py-2.5 text-sm"
+                className="font-heading block text-center w-full mt-4 rounded-xl bg-amber-400 dark:bg-amber-500 text-white font-bold py-2.5 text-sm"
               >
                 Review this chapter
               </Link>

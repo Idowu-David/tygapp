@@ -220,7 +220,7 @@ function PodiumSpot({
       </p>
       <div
         className={`mt-1 rounded-t-xl flex items-start justify-center pt-2 font-heading font-extrabold ${height}
-          ${gold ? "bg-amber-400 text-amber-950" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"}`}
+          ${gold ? "bg-amber-400 text-white glow-box-accent" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"}`}
       >
         {place}
       </div>

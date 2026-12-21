@@ -116,7 +116,7 @@ export default function ProfilePage() {
               {user.firstName} {user.lastName}
             </h1>
             <p className="text-xs text-indigo-200 truncate">{user.email}</p>
-            <span className="inline-block mt-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 capitalize">
+            <span className="inline-block mt-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-white capitalize">
               {user.role}
             </span>
           </div>
@@ -126,10 +126,12 @@ export default function ProfilePage() {
         <div className="grid grid-cols-3 gap-2 mt-3">
           <StatCard
             label="Streak"
+            glow="glow-text-accent"
             value={stats ? `${stats.weeklyStreak}🔥` : "–"}
           />
           <StatCard
             label="Points"
+            glow="glow-text-primary"
             value={stats ? `${stats.totalPoints}` : "–"}
           />
           <StatCard label="Rank" value={rank !== null ? `#${rank}` : "–"} />
@@ -186,10 +188,20 @@ export default function ProfilePage() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({
+  label,
+  value,
+  glow = "",
+}: {
+  label: string;
+  value: string;
+  glow?: string;
+}) {
   return (
     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 text-center">
-      <p className="font-heading text-lg font-extrabold text-indigo-950 dark:text-white">
+      <p
+        className={`font-heading text-lg font-extrabold text-indigo-950 dark:text-white ${glow}`}
+      >
         {value}
       </p>
       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
