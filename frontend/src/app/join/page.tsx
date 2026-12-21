@@ -218,7 +218,7 @@ export default function JoinPage() {
                 required
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
-                placeholder="TYG-2026"
+                placeholder="TYG"
                 className={inputClass}
               />
             </Field>
