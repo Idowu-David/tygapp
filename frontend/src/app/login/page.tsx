@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import AppLogo from "@/components/AppLogo";
 import { useRouter } from "next/navigation";
 import { apiRequest, ApiError } from "@/lib/apiClient";
 import { useUser } from "@/context/UserContext";
@@ -65,9 +66,7 @@ export default function LoginPage() {
     <div className="min-h-dvh flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 transition-colors">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-900 dark:bg-indigo-700 glow-halo flex items-center justify-center text-3xl">
-            📖
-          </div>
+          <AppLogo size="md" glow className="mb-4" />
           <h1 className="font-heading text-2xl font-bold text-indigo-950 dark:text-indigo-100">
             Welcome back
           </h1>
