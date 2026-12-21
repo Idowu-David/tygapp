@@ -51,7 +51,7 @@ export default function WelcomePage() {
           </Link>
         </div>
 
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-6">
+        {/* <p className="text-sm text-slate-500 dark:text-slate-400 mt-6">
           Youth leader?{" "}
           <Link
             href="/admin"
@@ -59,7 +59,7 @@ export default function WelcomePage() {
           >
             Open leader dashboard (demo)
           </Link>
-        </p>
+        </p> */}
       </div>
     </div>
   );
