@@ -94,10 +94,14 @@ export default function BoardPage() {
   const rows = board?.rows ?? [];
   const [first, second, third] = rows;
   const anyPoints = rows.some((r) => r.points > 0);
-  // The top three get their own cards once they all have points; the list
-  // below then starts at 4th.
-  const showPodium = !!(first && second && third && third.points > 0);
-  const listRows = showPodium ? rows.slice(3) : rows;
+  // The podium shows as soon as anyone has points. Only people with points
+  // stand on it; a place nobody has earned yet is an empty step. Everyone
+  // else (including 0-point members) is in the list below.
+  const onPodium = [first, second, third].filter(
+    (r): r is LeaderboardRow => !!r && r.points > 0,
+  );
+  const showPodium = onPodium.length > 0;
+  const listRows = rows.slice(onPodium.length);
 
   return (
     <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 transition-colors pb-24">
@@ -150,9 +154,9 @@ export default function BoardPage() {
         {/* podium: only once the top three actually have points */}
         {showPodium && (
           <div className="grid grid-cols-3 items-end gap-3 mt-6">
-            <PodiumBlock row={second} place={2} />
-            <PodiumBlock row={first} place={1} />
-            <PodiumBlock row={third} place={3} />
+            <PodiumBlock row={onPodium[1]} place={2} />
+            <PodiumBlock row={onPodium[0]} place={1} />
+            <PodiumBlock row={onPodium[2]} place={3} />
           </div>
         )}
 
@@ -206,8 +210,27 @@ const PODIUM_HEIGHT: Record<number, string> = {
 
 // One step of the podium: avatar, name and points above a separate block
 // with the place number. First place is the tall accent block.
-function PodiumBlock({ row, place }: { row: LeaderboardRow; place: number }) {
+function PodiumBlock({
+  row,
+  place,
+}: {
+  row?: LeaderboardRow;
+  place: number;
+}) {
   const top = place === 1;
+  // Nobody in this place yet: an empty, faded step keeps the podium shape.
+  if (!row) {
+    return (
+      <div className="flex flex-col items-center text-center min-w-0">
+        <div
+          className={`w-full rounded-t-2xl flex items-start justify-center pt-3 font-heading font-extrabold text-2xl
+            bg-slate-200/60 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 ${PODIUM_HEIGHT[place]}`}
+        >
+          {place}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center text-center min-w-0">
       <span
