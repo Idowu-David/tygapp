@@ -164,30 +164,25 @@
 
 /* ---- Glow: dark mode only, for 2-3 focal points per screen ------------ */
 
-/* Hero cards (reading progress, profile header, review header): a glowing
-   card in both modes. Dark: a near-black base lit by a purple glow from
-   the top-left and a faint terracotta warmth opposite. Matched by class so
-   it covers the light (bg-indigo-950) and dark variants together. */
+/* Hero cards (reading progress, profile header, review header): a dark
+   card lit by a terracotta glow from the top-left corner, with a faint
+   auburn warmth opposite. Both modes; matched by class so it covers the
+   light (bg-indigo-950) and dark variants together.
+   Dark: pure black base. Light: a warm brown-black that suits the cream. */
 [class~="dark:bg-indigo-900"] {
-  background-color: #1a1329;
+  background-color: #000000;
   background-image:
-    radial-gradient(120% 95% at 0% 0%, rgb(113 83 185 / 0.6), transparent 62%),
-    radial-gradient(70% 80% at 100% 100%, rgb(220 73 34 / 0.2), transparent 65%);
+    radial-gradient(110% 90% at 0% 0%, rgb(220 73 34 / 0.32), transparent 60%),
+    radial-gradient(70% 80% at 100% 100%, rgb(220 114 66 / 0.14), transparent 65%);
 }
 :root:not(.dark) [class~="dark:bg-indigo-900"] {
-  /* Light: a purple card that suits the cream page, glowing lavender from
-     the top-left and terracotta from the bottom-right. The deeper purple
-     base keeps white text at about 4.5:1 or better under the glows. */
-  background-color: #5e43a6;
-  background-image:
-    radial-gradient(110% 95% at 0% 0%, rgb(206 170 223 / 0.35), transparent 60%),
-    radial-gradient(75% 85% at 100% 100%, rgb(220 114 66 / 0.45), transparent 65%);
-  box-shadow: 0 14px 32px -14px rgb(113 83 185 / 0.55);
+  background-color: #1f1511;
+  box-shadow: 0 14px 32px -14px rgb(220 73 34 / 0.45);
 }
 .dark [class~="dark:bg-indigo-900"] {
   box-shadow:
-    0 0 0 1px rgb(206 170 223 / 0.1),
-    0 18px 40px -18px rgb(113 83 185 / 0.55);
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 18px 40px -18px rgb(220 73 34 / 0.45);
 }
 
 /* Headings are amber (auburn) in both modes. Every heading uses
