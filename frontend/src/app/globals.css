@@ -116,63 +116,90 @@
 }
 
 /* ------------------------------------------------------------------------
-   Dark: a near-black with a hint of purple, NOT a darkened light theme.
-   Cards and text stay clean and flat; colour comes from a few glows.
+   Dark: true black, no purple tint. Cards and text stay clean and flat;
+   colour comes from a few terracotta glows.
    ------------------------------------------------------------------------ */
 .dark {
-  --background: #0e0a17;
-  --foreground: var(--color-primary-pale);
+  --background: #000000;
+  --foreground: #f2f2f2;
 
-  --color-slate-950: #0e0a17; /* page */
-  --color-slate-900: #161021; /* cards (flat) */
-  --color-slate-800: #221a30; /* tiles, borders, quiet buttons */
-  --color-slate-700: #31274a;
-  --color-slate-600: #4a3f60;
-  --color-slate-500: #7f7191; /* faint text */
-  --color-slate-400: #a898b8; /* secondary text (7.0:1) */
-  --color-slate-300: #dccbe3;
-  --color-slate-200: var(--color-primary-pale); /* body text */
-  --color-slate-100: #f6eef5;
+  --color-slate-950: #000000; /* page */
+  --color-slate-900: #0f0f0f; /* cards (flat) */
+  --color-slate-800: #1c1c1c; /* tiles, borders, quiet buttons */
+  --color-slate-700: #2a2a2a;
+  --color-slate-600: #444444;
+  --color-slate-500: #808080; /* faint text */
+  --color-slate-400: #a8a8a8; /* secondary text */
+  --color-slate-300: #d4d4d4;
+  --color-slate-200: #ebebeb; /* body text */
+  --color-slate-100: #f5f5f5;
 
-  --color-indigo-100: #f3eaf8;
-  --color-indigo-200: var(--color-primary-pale);
-  --color-indigo-300: var(--color-primary-light); /* links */
-  --color-indigo-400: #b595e3;
-  --color-indigo-500: #8e6fd6; /* focus rings */
-  --color-indigo-700: var(--color-primary); /* logo tile, borders */
-  --color-indigo-800: var(--color-primary); /* secondary buttons (5.8:1) */
-  --color-indigo-900: #1a1329; /* hero card base, glow added below */
-  --color-indigo-950: #241a3d; /* purple tints */
+  /* indigo (purple in light mode) -> black and neutrals in dark */
+  --color-indigo-100: #f5f5f5;
+  --color-indigo-200: #e5e5e5; /* text on hero cards */
+  --color-indigo-300: var(--color-accent-warm); /* links (6.4:1) */
+  --color-indigo-400: #f08a66;
+  --color-indigo-500: var(--color-accent-bright); /* focus rings */
+  --color-indigo-700: #1c1c1c; /* logo tile */
+  --color-indigo-800: #262626; /* secondary buttons */
+  --color-indigo-950: #141414;
 
-  --color-amber-100: #3a1d16;
+  --color-amber-100: #2a1410;
   --color-amber-200: #f4b79b;
-  --color-amber-300: var(--color-accent-warm); /* highlight text (6.0:1) */
+  --color-amber-300: var(--color-accent-warm); /* highlight text */
   --color-amber-400: #c94320; /* fills under white text (4.8:1) */
-  --color-amber-500: var(--color-accent-bright); /* active tab (6.3:1) */
+  --color-amber-500: var(--color-accent-bright); /* active tab */
   --color-amber-600: #e85a33;
   --color-amber-700: #f08a66;
   --color-amber-900: #5e1e0c;
-  --color-amber-950: #3a1208; /* "you" row tint */
+  --color-amber-950: #2a0f07; /* "you" row tint */
 
-  --color-emerald-300: var(--color-primary-light);
-  --color-emerald-400: #b595e3;
-  --color-emerald-500: #8e6fd6; /* days read */
-  --color-emerald-600: #7153b9;
-  --color-emerald-950: #241a3d;
+  /* "done" days in dark: auburn */
+  --color-emerald-300: #f4b79b;
+  --color-emerald-400: #f08a66;
+  --color-emerald-500: var(--color-accent-warm);
+  --color-emerald-600: #c94320;
+  --color-emerald-950: #2a0f07;
 }
 
 /* ---- Glow: dark mode only, for 2-3 focal points per screen ------------ */
 
-/* Hero cards (reading progress, profile header, review header): no flat
-   block. A soft purple light rises from the top-left corner with a faint
-   terracotta warmth opposite, like the streak screen's backlit card. */
-.dark .dark\:bg-indigo-900 {
+/* Hero cards (reading progress, profile header, review header): a glowing
+   card in both modes. Dark: a near-black base lit by a purple glow from
+   the top-left and a faint terracotta warmth opposite. Matched by class so
+   it covers the light (bg-indigo-950) and dark variants together. */
+[class~="dark:bg-indigo-900"] {
+  background-color: #1a1329;
   background-image:
     radial-gradient(120% 95% at 0% 0%, rgb(113 83 185 / 0.6), transparent 62%),
     radial-gradient(70% 80% at 100% 100%, rgb(220 73 34 / 0.2), transparent 65%);
+}
+:root:not(.dark) [class~="dark:bg-indigo-900"] {
+  /* Light: a purple card that suits the cream page, glowing lavender from
+     the top-left and terracotta from the bottom-right. The deeper purple
+     base keeps white text at about 4.5:1 or better under the glows. */
+  background-color: #5e43a6;
+  background-image:
+    radial-gradient(110% 95% at 0% 0%, rgb(206 170 223 / 0.35), transparent 60%),
+    radial-gradient(75% 85% at 100% 100%, rgb(220 114 66 / 0.45), transparent 65%);
+  box-shadow: 0 14px 32px -14px rgb(113 83 185 / 0.55);
+}
+.dark [class~="dark:bg-indigo-900"] {
   box-shadow:
     0 0 0 1px rgb(206 170 223 / 0.1),
     0 18px 40px -18px rgb(113 83 185 / 0.55);
+}
+
+/* Headings are amber (auburn) in both modes. Every heading uses
+   text-indigo-950, so these rules cover them all.
+   Dark: auburn #DC7242 as is (6.4:1 on black).
+   Light: #DC7242 is only 3.0:1 on cream, so a slightly deeper auburn
+   #B5542A is used (4.6:1 on cream, 4.9:1 on white cards). */
+:root:not(.dark) [class~="text-indigo-950"] {
+  color: #b5542a;
+}
+.dark [class~="text-indigo-950"] {
+  color: var(--color-accent-warm);
 }
 
 /* Primary CTA: lit, not flat. AA-safe fill under the white label. */
@@ -188,9 +215,7 @@
 
 /* Opt-in glow classes for specific elements. No effect in light mode. */
 .dark .glow-text-primary {
-  text-shadow:
-    0 0 20px rgb(113 83 185 / 0.75),
-    0 0 2px rgb(206 170 223 / 0.6);
+  text-shadow: 0 0 18px rgb(255 255 255 / 0.35);
 }
 .dark .glow-text-accent {
   color: var(--color-accent-bright);
@@ -199,11 +224,11 @@
 .dark .glow-box-accent {
   box-shadow: 0 0 28px rgb(220 73 34 / 0.45);
 }
-/* A soft blurred halo behind a focal tile or icon, larger than the tile. */
+/* A soft halo behind a focal tile or icon, larger than the tile. */
 .dark .glow-halo {
   box-shadow:
-    0 0 40px 8px rgb(113 83 185 / 0.45),
-    0 0 90px 30px rgb(113 83 185 / 0.18);
+    0 0 40px 8px rgb(220 73 34 / 0.35),
+    0 0 90px 30px rgb(220 73 34 / 0.12);
 }
 
 body {
