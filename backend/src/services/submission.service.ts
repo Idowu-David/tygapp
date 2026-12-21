@@ -238,9 +238,18 @@ export async function getMySubmission(
 // Leader: review queue
 // ---------------------------------------------------------------------------
 
+// Every submission waits here until a leader or admin taps Done (approve)
+// or removes a takeaway, not only the flagged ones. Points are already
+// awarded at submit; review only takes them back if something isn't okay.
+// "auto_approved" means it passed the automatic checks but no person has
+// looked at it yet, so it's still in the queue.
 export async function listPendingSubmissions(clubId: Id) {
-  return Submission.find({ clubId, reviewStatus: "needs_review" })
-    .sort({ submittedAt: 1 }) // oldest first
+  return Submission.find({
+    clubId,
+    reviewStatus: { $in: ["needs_review", "auto_approved"] },
+  })
+    // Flagged ("needs_review") first, then oldest first.
+    .sort({ reviewStatus: -1, submittedAt: 1 })
     .populate("userId", "firstName lastName")
     .populate<{ scheduleId: Pick<IReadingSchedule, "title" | "weekKey"> }>(
       "scheduleId",

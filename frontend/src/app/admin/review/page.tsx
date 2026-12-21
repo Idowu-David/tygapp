@@ -9,7 +9,7 @@ import { useUser } from "@/context/UserContext";
 import { apiRequest, ApiError } from "@/lib/apiClient";
 
 // Leader review queue.
-//   GET  /submissions/pending        -> submissions with a flagged takeaway
+//   GET  /submissions/pending        -> every submission not yet reviewed (flagged first)
 //   POST /submissions/:id/review     -> { action: "approve" }
 //                                       { action: "remove", takeawayIndex, reason }
 //                                       { action: "star", takeawayIndex }
@@ -124,8 +124,9 @@ export default function AdminReviewPage() {
           Review queue
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Reviews with a flagged takeaway. Flagged ones already scored. Remove
-          points only if they shouldn&apos;t count.
+          Every review comes here, flagged ones first. Points are already
+          counted. Remove a takeaway only if it shouldn&apos;t count, then tap
+          Done.
         </p>
 
         {loadError && (
